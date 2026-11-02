@@ -383,20 +383,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
-                className="relative p-2 rounded-md bg-[#121216] border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors"
-                title="Alertas de Wishlist"
+                className="relative p-2 rounded-md bg-[#121216] border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer"
+                title="Alertas de Wishlist en Marketplace"
               >
                 <Bell className="w-4 h-4" />
                 {unreadAlerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-black text-[10px] font-bold flex items-center justify-center animate-pulse">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse ring-2 ring-[#0a0a0c]">
                     {unreadAlerts.length}
                   </span>
                 )}
               </button>
 
-              {/* Alerts Dropdown */}
+              {/* Alerts Dropdown (RF-30) */}
               {showAlertsDropdown && (
-                <div className="absolute right-0 mt-2 w-80 rounded-lg bg-[#121216] border border-zinc-800 shadow-2xl p-3 z-50">
+                <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#121216] border border-zinc-800 shadow-2xl p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-zinc-800 mb-2">
                     <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -405,7 +405,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     {wishlistAlerts.length > 0 && (
                       <button
                         onClick={clearAllAlerts}
-                        className="text-[11px] text-zinc-400 hover:text-zinc-200"
+                        className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
                       >
                         Limpiar
                       </button>
@@ -420,25 +420,29 @@ export const Navbar: React.FC<NavbarProps> = ({
                       {wishlistAlerts.map((alert) => (
                         <div
                           key={alert.id}
-                          className={`p-2 rounded border text-xs cursor-pointer transition-colors ${
+                          className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                             alert.read
                               ? 'bg-zinc-900/40 border-zinc-800 text-zinc-400'
-                              : 'bg-zinc-900 border-amber-500/30 text-zinc-200'
+                              : 'bg-gradient-to-r from-red-500/10 via-zinc-900 to-amber-500/10 border-red-500/40 text-zinc-200'
                           }`}
                           onClick={() => {
                             markAlertAsRead(alert.id);
-                            onOpenFigure(alert.figureId);
+                            setActiveTab('marketplace');
                             setShowAlertsDropdown(false);
                           }}
                         >
-                          <div className="flex items-start justify-between">
-                            <span className="font-semibold text-amber-400 line-clamp-1">
-                              ¡En venta!: {alert.figureName}
+                          <div className="flex items-start justify-between gap-1">
+                            <span className="font-bold text-red-400 line-clamp-1">
+                              ⭐ ¡Figura en tu Wishlist disponible en Marketplace!
                             </span>
                           </div>
-                          <p className="text-[11px] text-zinc-400 mt-0.5">
-                            Publicado por {alert.sellerName} por ¥{alert.priceJPY.toLocaleString()}
+                          <p className="text-xs text-zinc-200 font-semibold mt-1">
+                            {alert.figureName}
                           </p>
+                          <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
+                            <span>Vendedor: {alert.sellerName}</span>
+                            <span className="font-mono font-bold text-amber-400">¥{alert.priceJPY.toLocaleString()}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -482,39 +486,28 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
                   </div>
 
-                  {/* 1. Mi Perfil */}
+                  {/* 1. Mi Colección & Vitrinas (RF-22) */}
                   <button
                     onClick={() => {
                       setActiveTab('profile');
                       setShowUserDropdown(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors cursor-pointer ${
                       activeTab === 'profile'
                         ? 'bg-zinc-800 text-amber-400 font-semibold'
                         : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
                     }`}
                   >
-                    <User className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Mi Perfil & Vitrinas</span>
+                    <FolderHeart className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                    <div>
+                      <span className="block font-medium">Mi Colección & Vitrinas</span>
+                      <span className="text-[10px] text-zinc-400 font-mono block">
+                        Owned, Ordered, Wished y Vitrinas
+                      </span>
+                    </div>
                   </button>
 
-                  {/* 2. Mi Colección (Owned / Ordered / Wished) */}
-                  <button
-                    onClick={() => {
-                      setActiveTab('inventory');
-                      setShowUserDropdown(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
-                      activeTab === 'inventory'
-                        ? 'bg-zinc-800 text-amber-400 font-semibold'
-                        : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
-                    }`}
-                  >
-                    <FolderHeart className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Mi Colección (Owned / Ordered / Wished)</span>
-                  </button>
-
-                  {/* 3. Editar Perfil */}
+                  {/* 2. Editar Perfil */}
                   <button
                     onClick={() => {
                       onOpenEditProfile();

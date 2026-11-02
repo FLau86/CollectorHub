@@ -29,6 +29,7 @@ interface CollectionContextType {
   // Collection actions
   setFigureStatus: (figureId: string, status: CollectionStatus | null) => void;
   getFigureStatus: (figureId: string) => CollectionStatus | null;
+  getCustomListsForFigure: (figureId: string) => string[];
   toggleCustomListForFigure: (figureId: string, listName: string) => void;
   removeFigureFromCollection: (figureId: string) => void;
   createCustomList: (listName: string) => void;
@@ -68,7 +69,7 @@ interface CollectionContextType {
 const CollectionContext = createContext<CollectionContextType | undefined>(undefined);
 
 export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, addPoints } = useAuth();
+  const { user, addPoints, updateProfileData } = useAuth();
 
   // 1. Figures
   const [figures, setFigures] = useState<Figure[]>(() => {
@@ -338,19 +339,42 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return item ? item.status : null;
   };
 
+  const getCustomListsForFigure = (figureId: string): string[] => {
+    const item = collectionItems.find((ci) => ci.figureId === figureId);
+    return item ? item.customLists : [];
+  };
+
   const toggleCustomListForFigure = (figureId: string, listName: string) => {
-    setCollectionItems((prev) =>
-      prev.map((item) => {
-        if (item.figureId !== figureId) return item;
-        const exists = item.customLists.includes(listName);
-        return {
-          ...item,
-          customLists: exists
-            ? item.customLists.filter((l) => l !== listName)
-            : [...item.customLists, listName],
-        };
-      })
-    );
+    if (!user) return;
+    setCollectionItems((prev) => {
+      const existing = prev.find((item) => item.figureId === figureId);
+      if (existing) {
+        const exists = existing.customLists.includes(listName);
+        return prev.map((item) =>
+          item.figureId === figureId
+            ? {
+                ...item,
+                customLists: exists
+                  ? item.customLists.filter((l) => l !== listName)
+                  : [...item.customLists, listName],
+              }
+            : item
+        );
+      } else {
+        // Automatically add figure to collection as 'owned' if assigning a list
+        return [
+          ...prev,
+          {
+            id: `col-${Date.now()}`,
+            userId: user.uid,
+            figureId,
+            status: 'owned',
+            addedAt: new Date().toISOString().split('T')[0],
+            customLists: [listName],
+          },
+        ];
+      }
+    });
   };
 
   const removeFigureFromCollection = (figureId: string) => {
@@ -358,7 +382,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const createCustomList = (listName: string) => {
-    // handled through auth profile or local list
+    const trimmed = listName.trim();
+    if (!trimmed || !user) return;
+    const currentLists = user.customLists || [];
+    if (!currentLists.includes(trimmed)) {
+      updateProfileData({ customLists: [...currentLists, trimmed] });
+    }
   };
 
   // RF-25: Statistics Calculation
@@ -453,7 +482,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     );
     if (status === 'sold') {
-      addPoints(150, 'Venta concretada en Marketplace');
+      addPoints(150, '¡Venta concretada en Marketplace!');
     }
   };
 
@@ -533,7 +562,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       helpfulUserIds: [],
     };
     setReviews((prev) => [newRev, ...prev]);
-    addPoints(100, 'Publicar reseña de figura');
+    addPoints(100, '¡Reseña técnica publicada con éxito!');
 
     // Recalculate figure rating
     setFigures((prev) =>
@@ -594,7 +623,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       createdAt: new Date().toISOString().split('T')[0],
     };
     setUserPhotos((prev) => [newPhoto, ...prev]);
-    addPoints(100, 'Compartir fotografía propia de figura');
+    addPoints(100, '¡Foto publicada con éxito!');
   };
 
   const deleteUserPhoto = (photoId: string) => {
@@ -642,6 +671,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         wishlistAlerts,
         setFigureStatus,
         getFigureStatus,
+        getCustomListsForFigure,
         toggleCustomListForFigure,
         removeFigureFromCollection,
         createCustomList,

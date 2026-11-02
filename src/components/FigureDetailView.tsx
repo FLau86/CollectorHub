@@ -13,6 +13,8 @@ import {
   Coins,
   Bookmark,
   Sparkles,
+  Check,
+  ChevronDown,
 } from 'lucide-react';
 import { Figure, CollectionStatus } from '../types';
 import { useCollection } from '../context/CollectionContext';
@@ -37,7 +39,9 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
     userPhotos,
     getFigureStatus,
     setFigureStatus,
+    getCustomListsForFigure,
     toggleCustomListForFigure,
+    createCustomList,
     addReview,
     deleteReview,
     toggleHelpfulReview,
@@ -65,6 +69,10 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
   const [uploadedPhotoBase64, setUploadedPhotoBase64] = useState<string>('');
   const [photoCaptionInput, setPhotoCaptionInput] = useState<string>('');
+
+  // Custom lists dropdown states (RF-23)
+  const [showCustomListsMenu, setShowCustomListsMenu] = useState<boolean>(false);
+  const [newListNameInput, setNewListNameInput] = useState<string>('');
 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -478,24 +486,124 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
               </button>
             </div>
 
-            {/* Listas personalizadas rápidas */}
+            {/* Listas personalizadas interactivas (RF-23) */}
             {user && (
-              <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
-                <span className="text-[11px] font-mono text-zinc-400 block">
-                  Asignar a sub-listas:
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {user.customLists.map((listName) => (
-                    <button
-                      key={listName}
-                      onClick={() => toggleCustomListForFigure(figure.id, listName)}
-                      className="px-2 py-0.5 rounded bg-zinc-900 text-zinc-300 hover:text-amber-400 border border-zinc-800 text-[11px] flex items-center gap-1 font-mono"
-                    >
-                      <Bookmark className="w-3 h-3 text-amber-500" />
-                      {listName}
-                    </button>
-                  ))}
+              <div className="pt-2 border-t border-zinc-800/80 space-y-2">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomListsMenu(!showCustomListsMenu)}
+                    className="w-full flex items-center justify-between py-2 px-3 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-amber-500/50 text-xs font-semibold text-zinc-200 transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Bookmark className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Añadir a listas personalizadas</span>
+                      {(figure ? getCustomListsForFigure(figure.id) : []).length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-bold">
+                          {(figure ? getCustomListsForFigure(figure.id) : []).length}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${
+                        showCustomListsMenu ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {/* Dropdown interactivo con checkboxes y creación rápida */}
+                  {showCustomListsMenu && (
+                    <div className="mt-2 p-3 rounded-xl bg-[#16161c] border border-zinc-700/80 shadow-2xl space-y-3 z-30">
+                      <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+                        <span className="text-[11px] font-bold text-zinc-300 font-mono">
+                          Tus Listas ({user.customLists.length})
+                        </span>
+                        <span className="text-[10px] text-zinc-500 font-mono">
+                          Marcar para incluir
+                        </span>
+                      </div>
+
+                      {/* Lista de checkboxes */}
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        {user.customLists.map((listName) => {
+                          const isChecked = (figure ? getCustomListsForFigure(figure.id) : []).includes(listName);
+                          return (
+                            <button
+                              key={listName}
+                              type="button"
+                              onClick={() => toggleCustomListForFigure(figure.id, listName)}
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs text-left transition-colors cursor-pointer ${
+                                isChecked
+                                  ? 'bg-amber-500/10 border-amber-500/50 text-amber-300'
+                                  : 'bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  readOnly
+                                  className="rounded border-zinc-700 text-amber-500 focus:ring-0 w-3.5 h-3.5 bg-zinc-900 pointer-events-none"
+                                />
+                                <span className="truncate font-medium">{listName}</span>
+                              </div>
+                              {isChecked && <Check className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Creación rápida de nueva lista con input y '+' */}
+                      <div className="pt-2 border-t border-zinc-800">
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            if (!newListNameInput.trim()) return;
+                            const created = newListNameInput.trim();
+                            createCustomList(created);
+                            toggleCustomListForFigure(figure.id, created);
+                            setNewListNameInput('');
+                          }}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            value={newListNameInput}
+                            onChange={(e) => setNewListNameInput(e.target.value)}
+                            placeholder="Nueva lista (ej. Favoritos)..."
+                            className="flex-1 py-1.5 px-2.5 rounded bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!newListNameInput.trim()}
+                            className="p-1.5 px-2.5 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-black text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                            title="Crear y asignar lista"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      </div>
+                    </div>
+                  )}
                 </div>
+
+                {/* Chips de listas asignadas activas */}
+                {(figure ? getCustomListsForFigure(figure.id) : []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(figure ? getCustomListsForFigure(figure.id) : []).map((listName) => (
+                      <span
+                        key={listName}
+                        onClick={() => toggleCustomListForFigure(figure.id, listName)}
+                        className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] font-mono flex items-center gap-1 cursor-pointer hover:bg-amber-500/20"
+                        title="Clic para remover de esta lista"
+                      >
+                        <Bookmark className="w-2.5 h-2.5 text-amber-400" />
+                        {listName}
+                        <span className="text-amber-400/60 hover:text-amber-300 ml-0.5">×</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

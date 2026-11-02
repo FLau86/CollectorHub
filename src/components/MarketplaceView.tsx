@@ -284,6 +284,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         ) : (
           filteredListings.map((listing) => {
             const isMine = user?.uid === listing.sellerId;
+            const isWished = collectionItems.some(
+              (ci) => ci.figureId === listing.figureId && ci.status === 'wished'
+            );
 
             return (
               <div
@@ -342,6 +345,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <span className="text-[10px] font-mono text-zinc-400">
                         Caja: {listing.boxCondition}
                       </span>
+                      {/* Wishlist badge (RF-30) */}
+                      {isWished && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-sm">
+                          ⭐ En tu Wishlist
+                        </span>
+                      )}
                     </div>
 
                     <h3
@@ -404,10 +413,18 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <>
                         <button
                           onClick={() => onOpenChat(listing)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium text-xs transition-colors"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition-colors shadow-sm cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <span>Comprar</span>
+                        </button>
+
+                        <button
+                          onClick={() => onOpenChat(listing)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium text-xs transition-colors cursor-pointer"
                         >
                           <MessageCircle className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Chat Vendedor</span>
+                          <span>Contactar</span>
                         </button>
 
                         <button
@@ -415,7 +432,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                             setTargetListingForRep(listing);
                             setShowReputationModal(true);
                           }}
-                          className="px-2.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-mono"
+                          className="px-2.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-mono cursor-pointer"
                           title="Dejar calificación y reputación tras comprar"
                         >
                           Calificar

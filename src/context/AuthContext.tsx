@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { Coins, Sparkles, X } from 'lucide-react';
 import { UserProfile, ShowcaseConfig } from '../types';
 import { auth, db } from '../lib/firebase';
 import {
@@ -11,6 +12,12 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
+export interface PointToastData {
+  id: string;
+  amount: number;
+  reason: string;
+}
+
 interface AuthContextType {
   user: UserProfile | null;
   firebaseUser: FirebaseUser | null;
@@ -21,6 +28,8 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<void>;
   updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
   addPoints: (amount: number, reason?: string) => void;
+  pointToast: PointToastData | null;
+  clearPointToast: () => void;
   unlockShowcaseWithPoints: (showcaseId: string) => boolean;
   updateShowcaseSlots: (showcaseId: string, slots: ShowcaseConfig['slots']) => void;
   toggleAdminRole: () => void;
@@ -282,10 +291,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const addPoints = (amount: number) => {
+  const [pointToast, setPointToast] = useState<PointToastData | null>(null);
+
+  const clearPointToast = () => setPointToast(null);
+
+  const addPoints = (amount: number, reason = '¡Recompensa de coleccionista!') => {
     if (!user) return;
     const newPoints = Math.max(0, user.points + amount);
     updateProfileData({ points: newPoints });
+
+    if (amount > 0) {
+      const toastData: PointToastData = {
+        id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        amount,
+        reason,
+      };
+      setPointToast(toastData);
+      setTimeout(() => {
+        setPointToast((curr) => (curr?.id === toastData.id ? null : curr));
+      }, 4500);
+    }
   };
 
   // RF-40: Unlock showcase using points inside profile edit modal
@@ -345,6 +370,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resetPassword,
         updateProfileData,
         addPoints,
+        pointToast,
+        clearPointToast,
         unlockShowcaseWithPoints,
         updateShowcaseSlots,
         toggleAdminRole,
@@ -352,6 +379,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }}
     >
       {children}
+
+      {/* RF-39: Floating Steam-style Toast for active points reward */}
+      {pointToast && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 rounded-xl bg-[#121216]/95 border border-amber-500/80 shadow-2xl shadow-amber-500/20 backdrop-blur-md animate-bounce-short transition-all max-w-sm">
+          <div className="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center flex-shrink-0">
+            <Coins className="w-5 h-5 text-amber-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono font-extrabold text-sm text-amber-400 tracking-tight">
+                +{pointToast.amount} PTS
+              </span>
+              <span className="text-[10px] uppercase font-mono px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Recompensa
+              </span>
+            </div>
+            <p className="text-xs text-zinc-200 font-medium truncate mt-0.5">
+              {pointToast.reason}
+            </p>
+          </div>
+          <button
+            onClick={clearPointToast}
+            className="text-zinc-500 hover:text-zinc-300 p-1 rounded-md text-xs cursor-pointer"
+            title="Cerrar notificación"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 };
