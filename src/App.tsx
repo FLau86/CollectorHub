@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CollectionProvider, useCollection } from './context/CollectionContext';
-import { Navbar, ActiveTab } from './components/Navbar';
+import { Navbar, ActiveTab, DatabaseSection } from './components/Navbar';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
 import { ReleaseCalendarView } from './components/ReleaseCalendarView';
@@ -23,6 +23,7 @@ function MainAppContent() {
 
   // Navigation state (Defaults to MFC Home Portal)
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
+  const [databaseSection, setDatabaseSection] = useState<DatabaseSection>('items');
   const [selectedFigureId, setSelectedFigureId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -54,6 +55,13 @@ function MainAppContent() {
     setSelectedFigureId(null);
   };
 
+  const handleSelectDatabaseSection = (section: DatabaseSection) => {
+    setDatabaseSection(section);
+    setActiveTab('catalog');
+    setSelectedFigureId(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-zinc-100 flex flex-col selection:bg-amber-500 selection:text-black">
       {/* Top Navigation */}
@@ -61,8 +69,13 @@ function MainAppContent() {
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setActiveTab(tab);
-          setSelectedFigureId(null); // return from dedicated detail view when switching tab
+          if (tab === 'catalog' && databaseSection === 'calendar') {
+            setDatabaseSection('items');
+          }
+          setSelectedFigureId(null);
         }}
+        databaseSection={databaseSection}
+        onSelectDatabaseSection={handleSelectDatabaseSection}
         onOpenFigure={handleOpenFigure}
         onOpenAuthModal={() => setShowAuthModal(true)}
         onOpenEditProfile={() => setShowEditProfileModal(true)}
@@ -71,6 +84,7 @@ function MainAppContent() {
           setSearchQuery(q);
           if (activeTab !== 'catalog' && q.trim()) {
             setActiveTab('catalog');
+            setDatabaseSection('items');
           }
         }}
       />
@@ -98,7 +112,14 @@ function MainAppContent() {
               <HomeView
                 onSelectFigure={handleOpenFigure}
                 onNavigateTab={(tab) => {
-                  setActiveTab(tab);
+                  if (tab === 'calendar') {
+                    handleSelectDatabaseSection('calendar');
+                  } else {
+                    setActiveTab(tab);
+                    if (tab === 'catalog') {
+                      setDatabaseSection('items');
+                    }
+                  }
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onOpenLightbox={handleOpenLightbox}
@@ -110,8 +131,10 @@ function MainAppContent() {
               <CatalogView
                 onSelectFigure={handleOpenFigure}
                 onOpenAddFigureModal={() => setShowAddFigureModal(true)}
-                onSwitchToCalendar={() => setActiveTab('calendar')}
+                onSwitchToCalendar={() => handleSelectDatabaseSection('calendar')}
                 searchQuery={searchQuery}
+                initialSection={databaseSection}
+                onSectionChange={(section) => setDatabaseSection(section)}
               />
             )}
 
@@ -119,7 +142,7 @@ function MainAppContent() {
             {activeTab === 'calendar' && (
               <ReleaseCalendarView
                 onSelectFigure={handleOpenFigure}
-                onSwitchToGrid={() => setActiveTab('catalog')}
+                onSwitchToGrid={() => handleSelectDatabaseSection('items')}
               />
             )}
 
