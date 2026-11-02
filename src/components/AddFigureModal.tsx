@@ -300,14 +300,14 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
               onChange={(e) => {
                 const files = e.target.files;
                 if (files && files.length > 0) {
-                  Array.from(files).forEach((file) => {
+                  Array.from(files).forEach((file: File) => {
                     const reader = new FileReader();
                     reader.onload = (event) => {
                       if (typeof event.target?.result === 'string') {
                         setGalleryImages((prev) => [...prev, event.target!.result as string]);
                       }
                     };
-                    reader.readAsDataURL(file);
+                    reader.readAsDataURL(file as Blob);
                   });
                 }
               }}
