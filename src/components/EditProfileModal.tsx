@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
-import { ShowcaseConfig, ShowcaseSlot, Figure } from '../types';
+import { ShowcaseConfig, ShowcaseSlot, Figure, UserPhoto } from '../types';
 
 interface EditProfileModalProps {
   onClose: () => void;
@@ -28,7 +28,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
     unlockShowcaseWithPoints,
     updateShowcaseSlots,
   } = useAuth();
-  const { figures, collectionItems } = useCollection();
+  const { figures, collectionItems, userPhotos } = useCollection();
 
   const [activeTab, setActiveTab] = useState<'info' | 'showcases'>('showcases');
 
@@ -53,6 +53,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
   );
   // Fallback to all figures if user hasn't marked any owned yet
   const availableFigures = ownedFigures.length > 0 ? ownedFigures : figures;
+  const myPhotos = userPhotos.filter((p) => p.userId === user.uid);
 
   const handleSaveInfo = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -500,6 +501,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
         <SlotAssignmentModal
           slotIndex={(targetSlotIndex ?? 0)}
           availableFigures={availableFigures}
+          myPhotos={myPhotos}
           onAssignFigure={(figId, slotTitle) => handleAssignItem(figId, slotTitle)}
           onAssignCustom={(customImage, customTitle, customSubtitle) => {
             if (!selectedShowcaseId || targetSlotIndex === null) return;
@@ -534,6 +536,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
 interface SlotAssignmentModalProps {
   slotIndex: number;
   availableFigures: Figure[];
+  myPhotos: UserPhoto[];
   onAssignFigure: (figureId: string, customTitle?: string) => void;
   onAssignCustom: (customImage: string, customTitle: string, customSubtitle?: string) => void;
   onClose: () => void;
@@ -542,11 +545,12 @@ interface SlotAssignmentModalProps {
 const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
   slotIndex,
   availableFigures,
+  myPhotos,
   onAssignFigure,
   onAssignCustom,
   onClose,
 }) => {
-  const [pickerTab, setPickerTab] = useState<'catalog' | 'custom'>('catalog');
+  const [pickerTab, setPickerTab] = useState<'catalog' | 'photos' | 'custom'>('catalog');
   const [customImage, setCustomImage] = useState<string>('');
   const [customTitle, setCustomTitle] = useState<string>('');
   const [customSubtitle, setCustomSubtitle] = useState<string>('');
@@ -587,7 +591,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
               Personalizar Ranura {slotIndex + 1}
             </h4>
             <p className="text-[11px] text-zinc-400">
-              Asigna una figura o sube tu propia foto con título personalizado (ej: "Mi Grial")
+              Asigna una figura, foto de tu vitrina o sube una imagen con título personalizado
             </p>
           </div>
           <button
@@ -599,28 +603,39 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
         </div>
 
         {/* Tab switcher */}
-        <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
+        <div className="flex items-center gap-2 border-b border-zinc-800 pb-2 flex-wrap">
           <button
             type="button"
             onClick={() => setPickerTab('catalog')}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
               pickerTab === 'catalog'
-                ? 'bg-amber-500 text-black'
+                ? 'bg-amber-500 text-black shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            Elegir de Catálogo / Colección
+            Figuras del Catálogo
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickerTab('photos')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              pickerTab === 'photos'
+                ? 'bg-amber-500 text-black shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            Mis Fotos Comunitarias ({myPhotos.length})
           </button>
           <button
             type="button"
             onClick={() => setPickerTab('custom')}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
               pickerTab === 'custom'
-                ? 'bg-amber-500 text-black'
+                ? 'bg-amber-500 text-black shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            Subir Foto Propia con Título (RF-40)
+            Subir Foto Local (RF-40)
           </button>
         </div>
 
@@ -628,6 +643,63 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
           <p className="text-xs text-red-400 font-mono bg-red-500/10 p-2 rounded border border-red-500/20">
             {localError}
           </p>
+        )}
+
+        {pickerTab === 'photos' && (
+          <div className="space-y-3">
+            <div>
+              <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                Título personalizado para la ranura (Opcional)
+              </label>
+              <input
+                type="text"
+                value={slotCustomName}
+                onChange={(e) => setSlotCustomName(e.target.value)}
+                placeholder="ej: Vitrina Principal / Foto Favorita..."
+                className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 text-xs"
+              />
+            </div>
+
+            {myPhotos.length === 0 ? (
+              <div className="py-10 text-center text-zinc-500 text-xs space-y-1">
+                <p>No has subido fotos en la comunidad todavía.</p>
+                <p className="text-[11px] text-zinc-400">
+                  Usa la pestaña "Subir Foto Local" o la sección de Pictures para añadir tomas.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[40vh] overflow-y-auto pr-1">
+                {myPhotos.map((photo) => (
+                  <div
+                    key={photo.id}
+                    onClick={() =>
+                      onAssignCustom(
+                        photo.photoUrl,
+                        slotCustomName.trim() || photo.figureName,
+                        photo.caption
+                      )
+                    }
+                    className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-amber-500 cursor-pointer transition-all shadow"
+                    title="Clic para asignar esta foto a la ranura"
+                  >
+                    <img
+                      src={photo.photoUrl}
+                      alt={photo.caption}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-2 flex flex-col justify-end">
+                      <span className="text-[10px] font-bold text-zinc-100 truncate">
+                        {photo.figureName}
+                      </span>
+                      <span className="text-[9px] text-amber-400 font-mono truncate">
+                        ❤️ {photo.likes} likes
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {pickerTab === 'catalog' && (

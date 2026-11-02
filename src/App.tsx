@@ -13,6 +13,7 @@ import { EditProfileModal } from './components/EditProfileModal';
 import { ChatModal } from './components/ChatModal';
 import { AddFigureModal } from './components/AddFigureModal';
 import { AuthModal } from './components/AuthModal';
+import { PointsModal } from './components/PointsModal';
 import { ImageLightboxModal } from './components/ImageLightboxModal';
 import { MarketplaceListing } from './types';
 import { Shield, ShoppingBag, Coins, Database, Camera } from 'lucide-react';
@@ -31,6 +32,7 @@ function MainAppContent() {
   const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false);
   const [showAddFigureModal, setShowAddFigureModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showPointsModal, setShowPointsModal] = useState<boolean>(false);
   const [activeChatListing, setActiveChatListing] = useState<MarketplaceListing | null>(null);
 
   // Global Image Lightbox state
@@ -79,6 +81,7 @@ function MainAppContent() {
         onOpenFigure={handleOpenFigure}
         onOpenAuthModal={() => setShowAuthModal(true)}
         onOpenEditProfile={() => setShowEditProfileModal(true)}
+        onOpenPointsModal={() => setShowPointsModal(true)}
         searchQuery={searchQuery}
         setSearchQuery={(q) => {
           setSearchQuery(q);
@@ -169,6 +172,7 @@ function MainAppContent() {
                 onOpenEditProfile={() => setShowEditProfileModal(true)}
                 onOpenFigure={handleOpenFigure}
                 onOpenLightbox={handleOpenLightbox}
+                onOpenPointsModal={() => setShowPointsModal(true)}
                 initialTab="owned"
               />
             )}
@@ -179,6 +183,7 @@ function MainAppContent() {
                 onOpenEditProfile={() => setShowEditProfileModal(true)}
                 onOpenFigure={handleOpenFigure}
                 onOpenLightbox={handleOpenLightbox}
+                onOpenPointsModal={() => setShowPointsModal(true)}
               />
             )}
           </>
@@ -237,6 +242,17 @@ function MainAppContent() {
       )}
 
       {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
+
+      {showPointsModal && (
+        <PointsModal
+          isOpen={showPointsModal}
+          onClose={() => setShowPointsModal(false)}
+          onOpenEditProfile={() => {
+            setShowPointsModal(false);
+            setShowEditProfileModal(true);
+          }}
+        />
+      )}
 
       {activeChatListing && (
         <ChatModal

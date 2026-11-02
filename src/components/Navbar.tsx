@@ -49,6 +49,7 @@ interface NavbarProps {
   onOpenFigure: (figureId: string) => void;
   onOpenAuthModal: () => void;
   onOpenEditProfile: () => void;
+  onOpenPointsModal?: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
 }
@@ -61,6 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenFigure,
   onOpenAuthModal,
   onOpenEditProfile,
+  onOpenPointsModal,
   searchQuery,
   setSearchQuery,
 }) => {
@@ -363,16 +365,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Corner: Points & User Dropdown */}
         <div className="flex items-center gap-2.5">
-          {/* Points Counter */}
+          {/* Points Counter Interactive Button */}
           {user && (
-            <div
-              title={`Saldo disponible: ${user.points} puntos. Gana puntos participando en la plataforma.`}
-              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#121216] border border-amber-500/30 text-amber-400 text-xs font-mono font-medium shadow-sm shadow-amber-500/10 cursor-default"
+            <button
+              onClick={onOpenPointsModal}
+              title={`Saldo disponible: ${user.points.toLocaleString()} puntos. Haz clic para ver recompensas y canjear vitrinas.`}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121216] border border-amber-500/40 hover:border-amber-400 text-amber-400 hover:text-amber-300 text-xs font-mono font-medium shadow-sm shadow-amber-500/10 transition-all hover:scale-105 cursor-pointer group"
             >
-              <Coins className="w-3.5 h-3.5 text-amber-400" />
-              <span>{user.points.toLocaleString()}</span>
-              <span className="text-[10px] text-amber-500/80">PTS</span>
-            </div>
+              <Coins className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-12 transition-transform" />
+              <span className="font-bold">{user.points.toLocaleString()}</span>
+              <span className="text-[10px] text-amber-500/80 font-bold">PTS</span>
+            </button>
           )}
 
           {/* Wishlist Alerts */}
@@ -523,7 +526,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span>Editar Perfil & Vitrinas</span>
                   </button>
 
-                  {/* 4. Modo Admin */}
+                  {/* 4. Puntos & Recompensas */}
+                  <button
+                    onClick={() => {
+                      if (onOpenPointsModal) onOpenPointsModal();
+                      setShowUserDropdown(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Coins className="w-3.5 h-3.5 text-amber-400" />
+                      Puntos & Recompensas
+                    </span>
+                    <span className="text-[10px] font-mono text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                      {user.points.toLocaleString()} PTS
+                    </span>
+                  </button>
+
+                  {/* 5. Modo Admin */}
                   <button
                     onClick={() => {
                       toggleAdminRole();
