@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   Grid,
@@ -12,13 +12,23 @@ import {
   LogOut,
   FolderHeart,
   ChevronDown,
-  Check,
+  Camera,
+  Layers,
+  Database,
   X,
+  Home,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
 
-export type ActiveTab = 'catalog' | 'calendar' | 'marketplace' | 'inventory' | 'profile';
+export type ActiveTab =
+  | 'home'
+  | 'catalog'
+  | 'calendar'
+  | 'pictures'
+  | 'marketplace'
+  | 'inventory'
+  | 'profile';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -42,22 +52,50 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { user, logout, toggleAdminRole, loginAsDemoUser } = useAuth();
   const { wishlistAlerts, markAlertAsRead, clearAllAlerts } = useCollection();
 
+  const [showDatabasesDropdown, setShowDatabasesDropdown] = useState(false);
   const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
 
+  const databasesDropdownRef = useRef<HTMLDivElement>(null);
+  const userDropdownRef = useRef<HTMLDivElement>(null);
+
   const unreadAlerts = wishlistAlerts.filter((a) => !a.read);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        databasesDropdownRef.current &&
+        !databasesDropdownRef.current.contains(e.target as Node)
+      ) {
+        setShowDatabasesDropdown(false);
+      }
+      if (
+        userDropdownRef.current &&
+        !userDropdownRef.current.contains(e.target as Node)
+      ) {
+        setShowUserDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 bg-[#0a0a0c]/90 backdrop-blur-md border-b border-zinc-800/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand */}
+        {/* Brand & Nav */}
         <div className="flex items-center gap-6">
+          {/* Logo CollectorHub -> Home */}
           <button
-            onClick={() => setActiveTab('catalog')}
-            className="flex items-center gap-2.5 group text-left"
+            onClick={() => setActiveTab('home')}
+            className="flex items-center gap-2.5 group text-left cursor-pointer"
+            title="CollectorHub Inicio"
           >
             <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-              <span className="font-extrabold text-black text-sm tracking-wider font-mono">CH</span>
+              <span className="font-extrabold text-black text-sm tracking-wider font-mono">
+                CH
+              </span>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
@@ -65,65 +103,112 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Collector<span className="text-amber-500">Hub</span>
                 </span>
                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-amber-400/90 border border-amber-500/30">
-                  DB
+                  MFC
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400 font-mono tracking-tight -mt-0.5">
-                Archive & C2C Market
+                Database & C2C Market
               </p>
             </div>
           </button>
 
-          {/* Nav Links */}
-          <nav className="hidden md:flex items-center gap-1">
+          {/* Nav Links (MFC Style: Databases, Pictures, Marketplace) */}
+          <nav className="hidden md:flex items-center gap-1.5">
+            {/* Databases dropdown */}
+            <div
+              ref={databasesDropdownRef}
+              className="relative"
+              onMouseEnter={() => setShowDatabasesDropdown(true)}
+              onMouseLeave={() => setShowDatabasesDropdown(false)}
+            >
+              <button
+                onClick={() => setShowDatabasesDropdown(!showDatabasesDropdown)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  activeTab === 'catalog' || activeTab === 'calendar'
+                    ? 'bg-zinc-800 text-amber-400 shadow-inner'
+                    : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
+                }`}
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>Databases</span>
+                <ChevronDown className="w-3 h-3 text-zinc-400" />
+              </button>
+
+              {/* Databases Submenu */}
+              {showDatabasesDropdown && (
+                <div className="absolute left-0 mt-1 w-52 rounded-lg bg-[#121216] border border-zinc-800 shadow-2xl p-1.5 z-50 text-xs">
+                  <button
+                    onClick={() => {
+                      setActiveTab('catalog');
+                      setShowDatabasesDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                      activeTab === 'catalog'
+                        ? 'bg-zinc-800 text-amber-400 font-semibold'
+                        : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                    }`}
+                  >
+                    <Grid className="w-4 h-4 text-amber-500" />
+                    <div>
+                      <span className="block font-medium">Catálogo / Figuras</span>
+                      <span className="text-[10px] text-zinc-500 font-mono">
+                        Explorador denso MFC
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setActiveTab('calendar');
+                      setShowDatabasesDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                      activeTab === 'calendar'
+                        ? 'bg-zinc-800 text-amber-400 font-semibold'
+                        : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4 text-sky-400" />
+                    <div>
+                      <span className="block font-medium">Calendario de Salidas</span>
+                      <span className="text-[10px] text-zinc-500 font-mono">
+                        Lanzamientos por mes y día
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Pictures link */}
             <button
-              onClick={() => setActiveTab('catalog')}
+              onClick={() => setActiveTab('pictures')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === 'catalog'
+                activeTab === 'pictures'
                   ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
+                  : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
               }`}
             >
-              <Grid className="w-3.5 h-3.5" />
-              Catálogo
+              <Camera className="w-3.5 h-3.5" />
+              Pictures
             </button>
-            <button
-              onClick={() => setActiveTab('calendar')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === 'calendar'
-                  ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              Lanzamientos
-            </button>
+
+            {/* Marketplace link */}
             <button
               onClick={() => setActiveTab('marketplace')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
                 activeTab === 'marketplace'
                   ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
+                  : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               Marketplace
             </button>
-            <button
-              onClick={() => setActiveTab('inventory')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === 'inventory'
-                  ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
-              }`}
-            >
-              <FolderHeart className="w-3.5 h-3.5" />
-              Mi Colección
-            </button>
           </nav>
         </div>
 
-        {/* Search Bar in real time */}
+        {/* Quick Search Input */}
         <div className="flex-1 max-w-md relative hidden sm:block">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
@@ -131,7 +216,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por personaje, franquicia o fabricante..."
+              placeholder="Buscar figura, personaje, franquicia o fabricante..."
               className="w-full pl-9 pr-8 py-1.5 rounded-md bg-[#121216] border border-zinc-800 text-zinc-200 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/30 transition-colors"
             />
             {searchQuery && (
@@ -145,12 +230,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Right Actions */}
+        {/* Right Corner: Points & User Dropdown */}
         <div className="flex items-center gap-2.5">
-          {/* Points Counter (RF-38, RF-39) */}
+          {/* Points Counter */}
           {user && (
             <div
-              title={`Saldo disponible: ${user.points} puntos. Gana puntos por racha de login diaria, publicar reseñas y fotos.`}
+              title={`Saldo disponible: ${user.points} puntos. Gana puntos participando en la plataforma.`}
               className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#121216] border border-amber-500/30 text-amber-400 text-xs font-mono font-medium shadow-sm shadow-amber-500/10 cursor-default"
             >
               <Coins className="w-3.5 h-3.5 text-amber-400" />
@@ -159,7 +244,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          {/* Wishlist Alerts (RF-30) */}
+          {/* Wishlist Alerts */}
           {user && (
             <div className="relative">
               <button
@@ -229,9 +314,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          {/* User profile / session */}
+          {/* User profile dropdown (Mi Perfil, Mi Colección, Cerrar sesión) */}
           {user ? (
-            <div className="relative">
+            <div ref={userDropdownRef} className="relative">
               <button
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
                 className="flex items-center gap-2 p-1 pl-2 rounded-md bg-[#121216] border border-zinc-800 hover:border-zinc-700 transition-colors"
@@ -253,44 +338,67 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {showUserDropdown && (
-                <div className="absolute right-0 mt-2 w-56 rounded-lg bg-[#121216] border border-zinc-800 shadow-2xl p-2 z-50 text-xs">
+                <div className="absolute right-0 mt-2 w-60 rounded-lg bg-[#121216] border border-zinc-800 shadow-2xl p-2 z-50 text-xs">
                   <div className="px-3 py-2 border-b border-zinc-800 mb-1">
                     <p className="font-semibold text-zinc-100">{user.displayName}</p>
                     <p className="text-zinc-400 text-[11px] truncate">{user.email}</p>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-amber-400 font-mono">
-                      <span>Racha diaria: {user.loginStreak} días</span>
+                      <span>Racha: {user.loginStreak} días</span>
                       <span>{user.points} pts</span>
                     </div>
                   </div>
 
+                  {/* 1. Mi Perfil */}
                   <button
                     onClick={() => {
                       setActiveTab('profile');
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                      activeTab === 'profile'
+                        ? 'bg-zinc-800 text-amber-400 font-semibold'
+                        : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                    }`}
                   >
                     <User className="w-3.5 h-3.5 text-amber-400" />
-                    Ver Perfil & Expositores
+                    <span>Mi Perfil & Vitrinas</span>
                   </button>
 
+                  {/* 2. Mi Colección (Owned / Ordered / Wished) */}
+                  <button
+                    onClick={() => {
+                      setActiveTab('inventory');
+                      setShowUserDropdown(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                      activeTab === 'inventory'
+                        ? 'bg-zinc-800 text-amber-400 font-semibold'
+                        : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                    }`}
+                  >
+                    <FolderHeart className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Mi Colección (Owned / Ordered / Wished)</span>
+                  </button>
+
+                  {/* 3. Editar Perfil */}
                   <button
                     onClick={() => {
                       onOpenEditProfile();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    Editar Perfil (Desbloquear Vitrinas)
+                    <span>Editar Perfil & Vitrinas</span>
                   </button>
 
+                  {/* 4. Modo Admin */}
                   <button
                     onClick={() => {
                       toggleAdminRole();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded text-zinc-300 hover:bg-zinc-800"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800"
                   >
                     <span className="flex items-center gap-2">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -307,17 +415,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   </button>
 
-                  <div className="border-t border-zinc-800 my-1"></div>
+                  <div className="border-t border-zinc-800 my-1" />
 
+                  {/* 5. Cerrar Sesión */}
                   <button
                     onClick={() => {
                       logout();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-red-400 hover:bg-red-500/10 hover:text-red-300"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    Cerrar Sesión
+                    <span>Cerrar Sesión</span>
                   </button>
                 </div>
               )}
@@ -345,22 +454,31 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile sub-nav */}
       <div className="md:hidden flex items-center justify-around border-t border-zinc-800/60 bg-[#0a0a0c] py-2 px-1">
         <button
+          onClick={() => setActiveTab('home')}
+          className={`flex flex-col items-center gap-1 text-[11px] ${
+            activeTab === 'home' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+          }`}
+        >
+          <Home className="w-4 h-4" />
+          Inicio
+        </button>
+        <button
           onClick={() => setActiveTab('catalog')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
             activeTab === 'catalog' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
           }`}
         >
-          <Grid className="w-4 h-4" />
-          Catálogo
+          <Database className="w-4 h-4" />
+          Databases
         </button>
         <button
-          onClick={() => setActiveTab('calendar')}
+          onClick={() => setActiveTab('pictures')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'calendar' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'pictures' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
           }`}
         >
-          <Calendar className="w-4 h-4" />
-          Calendario
+          <Camera className="w-4 h-4" />
+          Pictures
         </button>
         <button
           onClick={() => setActiveTab('marketplace')}
@@ -372,18 +490,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           Mercado
         </button>
         <button
-          onClick={() => setActiveTab('inventory')}
-          className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'inventory' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
-          }`}
-        >
-          <FolderHeart className="w-4 h-4" />
-          Inventario
-        </button>
-        <button
           onClick={() => setActiveTab('profile')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'profile' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'profile' || activeTab === 'inventory'
+              ? 'text-amber-400 font-semibold'
+              : 'text-zinc-400'
           }`}
         >
           <User className="w-4 h-4" />

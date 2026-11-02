@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CollectionProvider, useCollection } from './context/CollectionContext';
 import { Navbar, ActiveTab } from './components/Navbar';
+import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
 import { ReleaseCalendarView } from './components/ReleaseCalendarView';
+import { PicturesView } from './components/PicturesView';
 import { FigureDetailView } from './components/FigureDetailView';
 import { MarketplaceView } from './components/MarketplaceView';
 import { ProfileView } from './components/ProfileView';
@@ -11,15 +13,16 @@ import { EditProfileModal } from './components/EditProfileModal';
 import { ChatModal } from './components/ChatModal';
 import { AddFigureModal } from './components/AddFigureModal';
 import { AuthModal } from './components/AuthModal';
+import { ImageLightboxModal } from './components/ImageLightboxModal';
 import { MarketplaceListing } from './types';
-import { Shield, ShoppingBag, Coins, HelpCircle } from 'lucide-react';
+import { Shield, ShoppingBag, Coins, Database, Camera } from 'lucide-react';
 
 function MainAppContent() {
   const { user } = useAuth();
   const { figures } = useCollection();
 
-  // Navigation state
-  const [activeTab, setActiveTab] = useState<ActiveTab>('catalog');
+  // Navigation state (Defaults to MFC Home Portal)
+  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [selectedFigureId, setSelectedFigureId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -29,13 +32,24 @@ function MainAppContent() {
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [activeChatListing, setActiveChatListing] = useState<MarketplaceListing | null>(null);
 
+  // Global Image Lightbox state
+  const [lightboxData, setLightboxData] = useState<{
+    url: string;
+    title?: string;
+    subtitle?: string;
+  } | null>(null);
+
+  const handleOpenLightbox = (url: string, title?: string, subtitle?: string) => {
+    setLightboxData({ url, title, subtitle });
+  };
+
   // Navigate to figure technical sheet
   const handleOpenFigure = (figureId: string) => {
     setSelectedFigureId(figureId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Close technical sheet and return to catalog/calendar
+  // Close technical sheet and return to previous view
   const handleBackFromFigure = () => {
     setSelectedFigureId(null);
   };
@@ -69,15 +83,29 @@ function MainAppContent() {
             : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'
         }`}
       >
-        {/* Dedicated Full-Screen Technical Sheet (PROHIBITED to use cramped modal) */}
+        {/* Dedicated Full-Screen Technical Sheet */}
         {selectedFigureId ? (
           <FigureDetailView
             figureId={selectedFigureId}
             onBack={handleBackFromFigure}
             onSelectRelatedFigure={handleOpenFigure}
+            onOpenLightbox={handleOpenLightbox}
           />
         ) : (
           <>
+            {/* 1. MFC HOME PORTAL */}
+            {activeTab === 'home' && (
+              <HomeView
+                onSelectFigure={handleOpenFigure}
+                onNavigateTab={(tab) => {
+                  setActiveTab(tab);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onOpenLightbox={handleOpenLightbox}
+              />
+            )}
+
+            {/* 2. DATABASES - CATALOG */}
             {activeTab === 'catalog' && (
               <CatalogView
                 onSelectFigure={handleOpenFigure}
@@ -87,6 +115,7 @@ function MainAppContent() {
               />
             )}
 
+            {/* 3. DATABASES - CALENDAR */}
             {activeTab === 'calendar' && (
               <ReleaseCalendarView
                 onSelectFigure={handleOpenFigure}
@@ -94,24 +123,39 @@ function MainAppContent() {
               />
             )}
 
+            {/* 4. PICTURES - COMMUNITY PHOTO WALL */}
+            {activeTab === 'pictures' && (
+              <PicturesView
+                onOpenFigure={handleOpenFigure}
+                onOpenLightbox={handleOpenLightbox}
+              />
+            )}
+
+            {/* 5. MARKETPLACE C2C */}
             {activeTab === 'marketplace' && (
               <MarketplaceView
                 onOpenChat={(listing) => setActiveChatListing(listing)}
                 onOpenFigure={handleOpenFigure}
+                onOpenLightbox={handleOpenLightbox}
               />
             )}
 
+            {/* 6. USER INVENTORY (OWNED / ORDERED / WISHED) */}
             {activeTab === 'inventory' && (
               <ProfileView
                 onOpenEditProfile={() => setShowEditProfileModal(true)}
                 onOpenFigure={handleOpenFigure}
+                onOpenLightbox={handleOpenLightbox}
+                initialTab="owned"
               />
             )}
 
+            {/* 7. FULL USER PROFILE & SHOWCASES */}
             {activeTab === 'profile' && (
               <ProfileView
                 onOpenEditProfile={() => setShowEditProfileModal(true)}
                 onOpenFigure={handleOpenFigure}
+                onOpenLightbox={handleOpenLightbox}
               />
             )}
           </>
@@ -152,6 +196,15 @@ function MainAppContent() {
       </footer>
 
       {/* Global Modals */}
+      {lightboxData && (
+        <ImageLightboxModal
+          imageUrl={lightboxData.url}
+          title={lightboxData.title}
+          subtitle={lightboxData.subtitle}
+          onClose={() => setLightboxData(null)}
+        />
+      )}
+
       {showEditProfileModal && (
         <EditProfileModal onClose={() => setShowEditProfileModal(false)} />
       )}

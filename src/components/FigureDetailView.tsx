@@ -22,12 +22,14 @@ interface FigureDetailViewProps {
   figureId: string;
   onBack: () => void;
   onSelectRelatedFigure: (id: string) => void;
+  onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
 }
 
 export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   figureId,
   onBack,
   onSelectRelatedFigure,
+  onOpenLightbox,
 }) => {
   const {
     figures,
@@ -157,11 +159,21 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
         <div className="lg:col-span-7 space-y-6">
           {/* Galería Oficial: Imagen Principal y Carrusel Inferior de Miniaturas */}
           <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-4 space-y-3 shadow-md">
-            <div className="h-80 sm:h-96 w-full rounded-lg overflow-hidden bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-center p-3 relative shadow-inner">
+            <div
+              onClick={() =>
+                onOpenLightbox?.(
+                  activePhoto || figure.image,
+                  figure.name,
+                  `${figure.character} • ${figure.manufacturer} (${figure.scale})`
+                )
+              }
+              className="h-80 sm:h-96 w-full rounded-lg overflow-hidden bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-center p-3 relative shadow-inner cursor-pointer group"
+              title="Clic para ampliar imagen oficial"
+            >
               <img
                 src={activePhoto || figure.image}
                 alt={figure.name}
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
               />
               <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                 <span className="px-2 py-0.5 rounded bg-black/85 backdrop-blur-md border border-zinc-700 text-amber-400 font-mono text-[11px] font-bold">
@@ -570,12 +582,19 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {figurePhotos.map((photo) => {
-                  const isOwner = user && photo.userId === user.uid;
+                  const isOwner = user && (photo.userId === user.uid || user.role === 'admin');
 
                   return (
                     <div
                       key={photo.id}
-                      className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 shadow-sm"
+                      onClick={() =>
+                        onOpenLightbox?.(
+                          photo.photoUrl,
+                          figure.name,
+                          `Foto por ${photo.userName} • ${photo.caption}`
+                        )
+                      }
+                      className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 shadow-sm cursor-pointer"
                     >
                       <img
                         src={photo.photoUrl}
@@ -589,14 +608,12 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (window.confirm('¿Estás seguro de que deseas eliminar esta fotografía de tu colección?')) {
-                              deleteUserPhoto(photo.id);
-                            }
+                            deleteUserPhoto(photo.id);
                           }}
-                          className="absolute top-1.5 right-1.5 z-30 p-1 rounded-md bg-black/85 hover:bg-red-600 text-zinc-300 hover:text-white transition-colors shadow-md border border-zinc-700"
+                          className="absolute top-1.5 right-1.5 z-30 p-1.5 rounded-md bg-black/85 hover:bg-red-600 text-zinc-300 hover:text-white transition-colors shadow-md border border-zinc-700"
                           title="Eliminar mi fotografía de la comunidad"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
 
@@ -607,7 +624,10 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                         <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-400 pointer-events-auto">
                           <span className="truncate">@{photo.userName}</span>
                           <button
-                            onClick={() => toggleLikePhoto(photo.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleLikePhoto(photo.id);
+                            }}
                             className="flex items-center gap-0.5 text-amber-400 hover:scale-110"
                           >
                             <Heart className="w-2.5 h-2.5 fill-amber-400" />

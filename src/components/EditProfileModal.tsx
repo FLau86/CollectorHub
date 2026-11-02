@@ -43,6 +43,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
   const [selectedShowcaseId, setSelectedShowcaseId] = useState<string | null>(null);
   const [targetSlotIndex, setTargetSlotIndex] = useState<number | null>(null);
   const [showItemPicker, setShowItemPicker] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>('');
 
   if (!user) return null;
 
@@ -68,7 +69,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
   const handleUnlock = (showcaseId: string) => {
     const success = unlockShowcaseWithPoints(showcaseId);
     if (!success) {
-      alert('Puntos insuficientes para desbloquear este expositor.');
+      setErrorMsg('Puntos insuficientes para desbloquear este expositor modular.');
+      setTimeout(() => setErrorMsg(''), 4000);
     }
   };
 
@@ -79,8 +81,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
     setShowItemPicker(true);
   };
 
-  // Assign item to slot
-  const handleAssignItem = (figureId: string) => {
+  // Assign item to slot (with optional custom title like "Mi Grial")
+  const handleAssignItem = (figureId: string, customTitle?: string) => {
     if (!selectedShowcaseId || targetSlotIndex === null) return;
 
     const showcase = user.showcases.find((s) => s.id === selectedShowcaseId);
@@ -95,6 +97,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
       slotIndex: targetSlotIndex,
       itemType: 'figure',
       itemId: figureId,
+      customTitle: customTitle?.trim() || undefined,
     };
 
     if (existingIndex >= 0) {
@@ -183,6 +186,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                 Usa tus puntos ganados para desbloquear nuevos expositores. Haz clic en las ranuras para elegir qué figuras o fotos de tu colección exhibir.
               </p>
             </div>
+
+            {errorMsg && (
+              <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono">
+                {errorMsg}
+              </div>
+            )}
 
             <div className="space-y-4">
               {user.showcases.map((showcase) => (
@@ -491,7 +500,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
         <SlotAssignmentModal
           slotIndex={(targetSlotIndex ?? 0)}
           availableFigures={availableFigures}
-          onAssignFigure={(figId) => handleAssignItem(figId)}
+          onAssignFigure={(figId, slotTitle) => handleAssignItem(figId, slotTitle)}
           onAssignCustom={(customImage, customTitle, customSubtitle) => {
             if (!selectedShowcaseId || targetSlotIndex === null) return;
             const showcase = user.showcases.find((s) => s.id === selectedShowcaseId);
@@ -525,7 +534,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
 interface SlotAssignmentModalProps {
   slotIndex: number;
   availableFigures: Figure[];
-  onAssignFigure: (figureId: string) => void;
+  onAssignFigure: (figureId: string, customTitle?: string) => void;
   onAssignCustom: (customImage: string, customTitle: string, customSubtitle?: string) => void;
   onClose: () => void;
 }
@@ -541,11 +550,14 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
   const [customImage, setCustomImage] = useState<string>('');
   const [customTitle, setCustomTitle] = useState<string>('');
   const [customSubtitle, setCustomSubtitle] = useState<string>('');
+  const [slotCustomName, setSlotCustomName] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [localError, setLocalError] = useState<string>('');
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customImage) {
-      alert('Por favor selecciona una foto local.');
+      setLocalError('Por favor selecciona una foto local primero.');
       return;
     }
     onAssignCustom(
@@ -554,6 +566,17 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
       customSubtitle.trim() || undefined
     );
   };
+
+  const filteredFigures = availableFigures.filter((f) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      f.name.toLowerCase().includes(q) ||
+      f.character.toLowerCase().includes(q) ||
+      f.franchise.toLowerCase().includes(q) ||
+      f.manufacturer.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
@@ -564,7 +587,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
               Personalizar Ranura {slotIndex + 1}
             </h4>
             <p className="text-[11px] text-zinc-400">
-              Asigna una figura del catálogo o sube tu propia foto con título personalizado
+              Asigna una figura o sube tu propia foto con título personalizado (ej: "Mi Grial")
             </p>
           </div>
           <button
@@ -601,29 +624,61 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
           </button>
         </div>
 
+        {localError && (
+          <p className="text-xs text-red-400 font-mono bg-red-500/10 p-2 rounded border border-red-500/20">
+            {localError}
+          </p>
+        )}
+
         {pickerTab === 'catalog' && (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto pr-1">
-            {availableFigures.map((fig) => (
-              <div
-                key={fig.id}
-                onClick={() => onAssignFigure(fig.id)}
-                className="group aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-amber-500 cursor-pointer relative transition-all"
-              >
-                <img
-                  src={fig.image}
-                  alt={fig.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-1.5 flex flex-col justify-end">
-                  <span className="text-[10px] font-semibold text-zinc-100 truncate">
-                    {fig.character}
-                  </span>
-                  <span className="text-[9px] text-amber-400 font-mono truncate">
-                    {fig.scale}
-                  </span>
+          <div className="space-y-3">
+            {/* Optional Custom Slot Title */}
+            <div>
+              <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                Título personalizado para la ranura (Opcional)
+              </label>
+              <input
+                type="text"
+                value={slotCustomName}
+                onChange={(e) => setSlotCustomName(e.target.value)}
+                placeholder="ej: Mi Grial / Top 1 / Setup 2026..."
+                className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 text-xs"
+              />
+            </div>
+
+            {/* Filter */}
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar figura por nombre o personaje..."
+              className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 text-xs"
+            />
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[40vh] overflow-y-auto pr-1">
+              {filteredFigures.map((fig) => (
+                <div
+                  key={fig.id}
+                  onClick={() => onAssignFigure(fig.id, slotCustomName)}
+                  className="group aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-amber-500 cursor-pointer relative transition-all"
+                  title="Clic para asignar a la ranura"
+                >
+                  <img
+                    src={fig.image}
+                    alt={fig.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-1.5 flex flex-col justify-end">
+                    <span className="text-[10px] font-semibold text-zinc-100 truncate">
+                      {fig.character}
+                    </span>
+                    <span className="text-[9px] text-amber-400 font-mono truncate">
+                      {fig.scale}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
@@ -657,6 +712,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
                         reader.onload = (event) => {
                           if (typeof event.target?.result === 'string') {
                             setCustomImage(event.target.result);
+                            setLocalError('');
                           }
                         };
                         reader.readAsDataURL(file);

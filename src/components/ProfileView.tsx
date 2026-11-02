@@ -20,11 +20,15 @@ import { CollectionStatus } from '../types';
 interface ProfileViewProps {
   onOpenEditProfile: () => void;
   onOpenFigure: (figureId: string) => void;
+  onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
+  initialTab?: 'owned' | 'ordered' | 'wished';
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenEditProfile,
   onOpenFigure,
+  onOpenLightbox,
+  initialTab = 'owned',
 }) => {
   const { user } = useAuth();
   const {
@@ -34,7 +38,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     collectionStats,
   } = useCollection();
 
-  const [activeTab, setActiveTab] = useState<'owned' | 'ordered' | 'wished'>('owned');
+  const [activeTab, setActiveTab] = useState<'owned' | 'ordered' | 'wished'>(initialTab);
   const [collectionFilter, setCollectionFilter] = useState<string>('');
 
   if (!user) {
@@ -184,15 +188,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </button>
               </div>
 
-              {/* 4 Interactive square slots */}
+              {/* 4 Interactive square slots with dark pedestal aesthetic */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {grailSlots.map(({ slotIdx, assigned, figure }) => {
+                  const customSlotTitle = assigned?.customTitle;
+
                   if (figure) {
                     return (
                       <div
                         key={slotIdx}
                         onClick={() => onOpenFigure(figure.id)}
-                        className="group relative aspect-square rounded-lg overflow-hidden bg-gradient-to-b from-[#181822] to-black border border-zinc-700/80 hover:border-amber-500/80 transition-all cursor-pointer shadow-md"
+                        className="group relative aspect-square rounded-xl overflow-hidden bg-[#16161c] border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-inner flex flex-col justify-end"
                       >
                         <img
                           src={figure.image}
@@ -200,8 +206,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
 
-                        {/* Pedestal label */}
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-1.5 text-center">
+                        {/* Pedestal label with gold accent */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-2 text-center border-t border-amber-500/20">
+                          {customSlotTitle && (
+                            <span className="text-[9px] font-mono uppercase text-amber-400 font-bold tracking-wider block">
+                              ★ {customSlotTitle}
+                            </span>
+                          )}
                           <p className="text-[11px] font-bold text-zinc-100 truncate group-hover:text-amber-400">
                             {figure.character}
                           </p>
@@ -211,7 +222,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         </div>
 
                         {/* Hover Overlay */}
-                        <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-between text-left">
+                        <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-2.5 flex flex-col justify-between text-left">
                           <div>
                             <span className="text-[9px] uppercase font-mono px-1 rounded bg-zinc-800 text-amber-400 border border-amber-500/30">
                               {figure.scale}
@@ -236,7 +247,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <div
                         key={slotIdx}
                         onClick={onOpenEditProfile}
-                        className="group relative aspect-square rounded-lg overflow-hidden bg-gradient-to-b from-[#181822] to-black border border-zinc-700/80 hover:border-amber-500/80 transition-all cursor-pointer shadow-md"
+                        className="group relative aspect-square rounded-xl overflow-hidden bg-[#16161c] border border-amber-500/30 hover:border-amber-400 transition-all cursor-pointer shadow-inner flex flex-col justify-end"
                       >
                         <img
                           src={assigned.customImage}
@@ -245,8 +256,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                         />
 
                         {/* Pedestal label */}
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-1.5 text-center">
-                          <p className="text-[11px] font-bold text-zinc-100 truncate group-hover:text-amber-400">
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent p-2 text-center border-t border-amber-500/20">
+                          <p className="text-[11px] font-bold text-amber-400 truncate">
                             {assigned.customTitle || 'Coleccionable'}
                           </p>
                           <p className="text-[9px] font-mono text-zinc-400 truncate">
@@ -279,7 +290,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <div
                       key={slotIdx}
                       onClick={onOpenEditProfile}
-                      className="group aspect-square rounded-lg border border-dashed border-zinc-700/80 hover:border-amber-500/80 bg-zinc-900/40 p-2 flex flex-col items-center justify-center cursor-pointer transition-colors text-center"
+                      className="group aspect-square rounded-xl border border-dashed border-amber-500/30 hover:border-amber-400 bg-[#16161c] p-2 flex flex-col items-center justify-center cursor-pointer transition-all text-center shadow-inner"
                     >
                       <Plus className="w-5 h-5 text-zinc-600 group-hover:text-amber-400 transition-colors mb-1" />
                       <span className="text-[10px] text-zinc-400 font-mono group-hover:text-zinc-200">

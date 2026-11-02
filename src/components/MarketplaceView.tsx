@@ -30,11 +30,13 @@ import { useAuth } from '../context/AuthContext';
 interface MarketplaceViewProps {
   onOpenChat: (listing: MarketplaceListing) => void;
   onOpenFigure: (figureId: string) => void;
+  onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
 }
 
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   onOpenChat,
   onOpenFigure,
+  onOpenLightbox,
 }) => {
   const {
     listings,
@@ -51,9 +53,18 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [filterCondition, setFilterCondition] = useState<string>('all');
   const [searchListingText, setSearchListingText] = useState<string>('');
 
-  // Create Listing Modal state
+  // Create Listing Modal state (RF-26, RF-27, RF-28)
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
+  const [creationMode, setCreationMode] = useState<'catalog' | 'manual'>('catalog');
   const [selectedFigureId, setSelectedFigureId] = useState<string>(figures[0]?.id || '');
+  
+  // Manual figure entry fields
+  const [manualItemName, setManualItemName] = useState<string>('');
+  const [manualCharacter, setManualCharacter] = useState<string>('');
+  const [manualFranchise, setManualFranchise] = useState<string>('');
+  const [manualManufacturer, setManualManufacturer] = useState<string>('');
+  const [manualScale, setManualScale] = useState<string>('1/7');
+
   const [priceJPYInput, setPriceJPYInput] = useState<number>(20000);
   const [itemConditionInput, setItemConditionInput] = useState<ItemCondition>(
     'Como Nuevo (Abierto para inspección)'
@@ -93,16 +104,41 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     e.preventDefault();
     if (!user) return;
 
-    const fig = figures.find((f) => f.id === selectedFigureId);
-    if (!fig) return;
+    let figureId = '';
+    let figureName = '';
+    let character = '';
+    let franchise = '';
+    let manufacturer = '';
+    let scale = '';
+    let defaultImage = 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600';
+
+    if (creationMode === 'catalog') {
+      const fig = figures.find((f) => f.id === selectedFigureId);
+      if (!fig) return;
+      figureId = fig.id;
+      figureName = fig.name;
+      character = fig.character;
+      franchise = fig.franchise;
+      manufacturer = fig.manufacturer;
+      scale = fig.scale;
+      defaultImage = fig.image;
+    } else {
+      // Manual mode
+      figureId = `manual-${Date.now()}`;
+      figureName = manualItemName.trim() || 'Figura de Colección';
+      character = manualCharacter.trim() || 'Personaje';
+      franchise = manualFranchise.trim() || 'Franquicia General';
+      manufacturer = manualManufacturer.trim() || 'Fabricante Japonés';
+      scale = manualScale.trim() || 'Non-scale';
+    }
 
     createListing({
-      figureId: fig.id,
-      figureName: fig.name,
-      character: fig.character,
-      franchise: fig.franchise,
-      manufacturer: fig.manufacturer,
-      scale: fig.scale,
+      figureId,
+      figureName,
+      character,
+      franchise,
+      manufacturer,
+      scale,
       sellerId: user.uid,
       sellerName: user.displayName,
       sellerAvatar: user.avatarUrl,
@@ -113,7 +149,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       description:
         descriptionInput ||
         `Figura en ${itemConditionInput}. Empaque en ${boxConditionInput}.`,
-      realPhotos: realPhotos.length > 0 ? realPhotos : [fig.image],
+      realPhotos: realPhotos.length > 0 ? realPhotos : [defaultImage],
       status: 'active',
       location: 'Envíos asegurados',
     });
@@ -121,6 +157,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     setShowCreateModal(false);
     setDescriptionInput('');
     setRealPhotos([]);
+    setManualItemName('');
+    setManualCharacter('');
+    setManualFranchise('');
+    setManualManufacturer('');
   };
 
   // Handle reputation submission (RF-32)
@@ -253,8 +293,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 {/* Left: Thumbnail & Details */}
                 <div className="flex items-start gap-4 flex-1 min-w-0">
                   <div
-                    onClick={() => onOpenFigure(listing.figureId)}
+                    onClick={() => {
+                      if (onOpenLightbox && listing.realPhotos?.[0]) {
+                        onOpenLightbox(
+                          listing.realPhotos[0],
+                          `${listing.character} — ${listing.figureName}`,
+                          `Vendedor: ${listing.sellerName} • ¥${listing.priceJPY.toLocaleString()} • Estado: ${listing.itemCondition}`
+                        );
+                      } else {
+                        onOpenFigure(listing.figureId);
+                      }
+                    }}
                     className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 flex-shrink-0 cursor-pointer"
+                    title="Clic para ampliar foto real"
                   >
                     <img
                       src={listing.realPhotos[0] || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400'}
@@ -379,9 +430,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         )}
       </div>
 
-      {/* CREATE LISTING MODAL WITH GEMINI AI ASSISTANT */}
+      {/* CREATE LISTING MODAL (RF-26, RF-27, RF-28) */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-[#121216] border border-zinc-800 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <h3 className="text-base font-bold text-zinc-100 flex items-center gap-2">
@@ -396,24 +447,125 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               </button>
             </div>
 
+            {/* Mode Selector Tabs (RF-26) */}
+            <div className="flex items-center gap-2 border-b border-zinc-800/80 pb-2.5">
+              <button
+                type="button"
+                onClick={() => setCreationMode('catalog')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  creationMode === 'catalog'
+                    ? 'bg-amber-500 text-black shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200 bg-zinc-900/60'
+                }`}
+              >
+                1. Seleccionar figura del catálogo
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreationMode('manual')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  creationMode === 'manual'
+                    ? 'bg-amber-500 text-black shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200 bg-zinc-900/60'
+                }`}
+              >
+                2. Ingresar figura manualmente
+              </button>
+            </div>
+
             <form onSubmit={handleCreateListing} className="space-y-4 text-xs">
-              {/* Figure Selector */}
-              <div>
-                <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-                  Seleccionar Figura del Catálogo
-                </label>
-                <select
-                  value={selectedFigureId}
-                  onChange={(e) => setSelectedFigureId(e.target.value)}
-                  className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
-                >
-                  {figures.map((fig) => (
-                    <option key={fig.id} value={fig.id}>
-                      {fig.character} — {fig.name} ({fig.manufacturer})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {creationMode === 'catalog' ? (
+                /* Figure Selector from database */
+                <div>
+                  <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                    Seleccionar Figura del Catálogo
+                  </label>
+                  <select
+                    value={selectedFigureId}
+                    onChange={(e) => setSelectedFigureId(e.target.value)}
+                    className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                  >
+                    {figures.map((fig) => (
+                      <option key={fig.id} value={fig.id}>
+                        {fig.character} — {fig.name} ({fig.manufacturer}) [{fig.scale}]
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                /* Manual Figure Entry Fields */
+                <div className="space-y-3 p-3.5 rounded-lg bg-zinc-900/40 border border-zinc-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                        Nombre del Artículo / Edición *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej: Saber Alter Vortigern"
+                        value={manualItemName}
+                        onChange={(e) => setManualItemName(e.target.value)}
+                        className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                        Personaje *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej: Saber Alter"
+                        value={manualCharacter}
+                        onChange={(e) => setManualCharacter(e.target.value)}
+                        className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                        Franquicia / Serie *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej: Fate/stay night"
+                        value={manualFranchise}
+                        onChange={(e) => setManualFranchise(e.target.value)}
+                        className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                        Fabricante *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ej: Alter / Good Smile"
+                        value={manualManufacturer}
+                        onChange={(e) => setManualManufacturer(e.target.value)}
+                        className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                        Escala / Dimensiones
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: 1/7 o 240mm"
+                        value={manualScale}
+                        onChange={(e) => setManualScale(e.target.value)}
+                        className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Price & Conditions */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
