@@ -87,7 +87,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (f.image && f.image.includes('unsplash.com')) ||
             (f.gallery && f.gallery.some((g) => g.includes('unsplash.com')))
         );
-        if (!hasUnsplash && parsed.length >= INITIAL_FIGURES.length) {
+        if (!hasUnsplash) {
           const existingIds = new Set(parsed.map((f) => f.id));
           const missing = INITIAL_FIGURES.filter((f) => !existingIds.has(f.id));
           return missing.length > 0 ? [...parsed, ...missing] : parsed;
@@ -171,7 +171,11 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (l.sellerAvatar && l.sellerAvatar.includes('unsplash.com')) ||
             (l.realPhotos && l.realPhotos.some((p) => p.includes('unsplash.com')))
         );
-        if (!hasUnsplash) return parsed;
+        if (!hasUnsplash) {
+          const existingIds = new Set(parsed.map((l) => l.id));
+          const missing = INITIAL_LISTINGS.filter((l) => !existingIds.has(l.id));
+          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        }
       } catch (e) {
         // fallback
       }
@@ -190,7 +194,11 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const hasUnsplash = parsed.some(
           (r) => r.userAvatar && r.userAvatar.includes('unsplash.com')
         );
-        if (!hasUnsplash) return parsed;
+        if (!hasUnsplash) {
+          const existingIds = new Set(parsed.map((r) => r.id));
+          const missing = INITIAL_REVIEWS.filter((r) => !existingIds.has(r.id));
+          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        }
       } catch (e) {
         // fallback
       }

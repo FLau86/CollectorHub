@@ -1,28 +1,27 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
-  Grid,
-  Calendar,
+  FolderHeart,
   ShoppingBag,
-  User,
   Bell,
   Coins,
-  ShieldCheck,
-  Sparkles,
-  LogOut,
-  FolderHeart,
   ChevronDown,
-  Camera,
-  Layers,
+  Sparkles,
   Database,
-  X,
-  Home,
+  Camera,
+  Calendar,
+  Layers,
   Package,
   Disc,
   Activity,
+  LogOut,
+  X,
+  Home,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
+import { Figure } from '../types';
 
 export type ActiveTab =
   | 'home'
@@ -33,13 +32,7 @@ export type ActiveTab =
   | 'inventory'
   | 'profile';
 
-export type DatabaseSection =
-  | 'items'
-  | 'figures'
-  | 'goods'
-  | 'media'
-  | 'calendar'
-  | 'activity';
+export type DatabaseSection = 'items' | 'figures' | 'goods' | 'media' | 'calendar' | 'activity';
 
 interface NavbarProps {
   activeTab: ActiveTab;
@@ -66,19 +59,31 @@ export const Navbar: React.FC<NavbarProps> = ({
   searchQuery,
   setSearchQuery,
 }) => {
-  const { user, logout, toggleAdminRole, loginAsDemoUser } = useAuth();
-  const { wishlistAlerts, markAlertAsRead, clearAllAlerts } = useCollection();
+  const { user, logout } = useAuth();
+  const { figures, wishlistAlerts, markAlertAsRead, clearAllAlerts } = useCollection();
 
   const [showDatabasesDropdown, setShowDatabasesDropdown] = useState(false);
-  const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showAlertsDropdown, setShowAlertsDropdown] = useState(false);
 
   const databasesDropdownRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
   const unreadAlerts = wishlistAlerts.filter((a) => !a.read);
 
-  // Close dropdowns on outside click
+  // Live autocomplete results
+  const searchResults: Figure[] = searchQuery.trim()
+    ? figures
+        .filter(
+          (f) =>
+            f.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            f.character.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            f.franchise.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            f.manufacturer.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+        .slice(0, 5)
+    : [];
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -99,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0a0a0c]/90 backdrop-blur-md border-b border-zinc-800/80">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand & Nav */}
         <div className="flex items-center gap-6">
@@ -109,19 +114,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 group text-left cursor-pointer"
             title="CollectorHub Inicio"
           >
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-              <span className="font-extrabold text-black text-sm tracking-wider font-mono">
+            <div className="w-9 h-9 rounded-xl bg-[#406D50] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+              <span className="font-extrabold text-white text-sm tracking-wider font-mono">
                 CH
               </span>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-zinc-100 tracking-tight text-base group-hover:text-amber-400 transition-colors">
-                  Collector<span className="text-amber-500">Hub</span>
+                <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-[#406D50] transition-colors">
+                  Collector<span className="text-[#406D50]">Hub</span>
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 font-mono tracking-tight -mt-0.5">
-                Base de Datos y Mercado C2C
+              <p className="text-[11px] text-slate-500 font-mono tracking-tight -mt-0.5">
+                Japanese Boutique & Marketplace
               </p>
             </div>
           </button>
@@ -137,20 +142,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <button
                 onClick={() => setShowDatabasesDropdown(!showDatabasesDropdown)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'catalog' || activeTab === 'calendar'
-                    ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                    : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
+                    ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                <Database className="w-3.5 h-3.5" />
+                <Database className="w-3.5 h-3.5 text-[#406D50]" />
                 <span>Databases</span>
-                <ChevronDown className="w-3 h-3 text-zinc-400" />
+                <ChevronDown className="w-3 h-3 text-slate-400" />
               </button>
 
               {/* Databases Submenu (MFC Structure) */}
               {showDatabasesDropdown && (
-                <div className="absolute left-0 mt-1 w-64 rounded-xl bg-[#121216] border border-zinc-800 shadow-2xl p-1.5 z-50 text-xs divide-y divide-zinc-800/60">
+                <div className="absolute left-0 mt-1 w-64 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 z-50 text-xs divide-y divide-slate-100">
                   <div className="space-y-0.5 pb-1">
                     {/* 1. Figuras */}
                     <button
@@ -162,16 +167,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         activeTab === 'catalog' && databaseSection === 'figures'
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                      <Sparkles className="w-4 h-4 text-[#406D50] flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Figuras</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           Scale, Nendoroid, Figma, Prize
                         </span>
                       </div>
@@ -187,16 +192,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         activeTab === 'catalog' && databaseSection === 'goods'
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Package className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <Package className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Goods</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           Peluches, llaveros, réplicas, pins
                         </span>
                       </div>
@@ -212,16 +217,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         activeTab === 'catalog' && databaseSection === 'media'
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Disc className="w-4 h-4 text-purple-400 flex-shrink-0" />
+                      <Disc className="w-4 h-4 text-purple-600 flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Media</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           CDs, soundtracks, manga, artbooks
                         </span>
                       </div>
@@ -239,16 +244,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         (activeTab === 'calendar' || (activeTab === 'catalog' && databaseSection === 'calendar'))
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Calendar className="w-4 h-4 text-sky-400 flex-shrink-0" />
+                      <Calendar className="w-4 h-4 text-sky-600 flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Calendario de Salidas</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           Lanzamientos por mes y día
                         </span>
                       </div>
@@ -264,16 +269,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         activeTab === 'catalog' && databaseSection === 'activity'
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-300 hover:bg-zinc-900 hover:text-white'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Activity className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                      <Activity className="w-4 h-4 text-rose-600 flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Actividad Reciente</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           Últimas adiciones, fotos y reseñas
                         </span>
                       </div>
@@ -291,16 +296,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }
                         setShowDatabasesDropdown(false);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                         activeTab === 'catalog' && databaseSection === 'items'
-                          ? 'bg-zinc-800 text-amber-400 font-semibold'
-                          : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
-                      <Layers className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+                      <Layers className="w-4 h-4 text-slate-500 flex-shrink-0" />
                       <div className="min-w-0">
                         <span className="block font-medium">Explorador General (Items)</span>
-                        <span className="text-[10px] text-zinc-500 font-mono truncate block">
+                        <span className="text-[10px] text-slate-500 font-mono truncate block">
                           Filtros densos multi-criterio
                         </span>
                       </div>
@@ -313,10 +318,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Pictures link */}
             <button
               onClick={() => setActiveTab('pictures')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'pictures'
-                  ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
+                  ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -326,10 +331,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Marketplace link */}
             <button
               onClick={() => setActiveTab('marketplace')}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'marketplace'
-                  ? 'bg-zinc-800 text-amber-400 shadow-inner'
-                  : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
+                  ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
               <ShoppingBag className="w-3.5 h-3.5" />
@@ -341,18 +346,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Quick Search Input */}
         <div className="flex-1 max-w-md relative hidden sm:block">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar figura, personaje, franquicia o fabricante..."
-              className="w-full pl-9 pr-8 py-1.5 rounded-md bg-[#121216] border border-zinc-800 text-zinc-200 text-xs placeholder:text-zinc-500 focus:outline-none focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/30 transition-colors"
+              className="w-full pl-9 pr-8 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#406D50] focus:ring-1 focus:ring-[#406D50]/20 transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -367,11 +372,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenPointsModal}
               title={`Saldo disponible: ${user.points.toLocaleString()} puntos. Haz clic para ver recompensas y canjear vitrinas.`}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121216] border border-amber-500/40 hover:border-amber-400 text-amber-400 hover:text-amber-300 text-xs font-mono font-medium shadow-sm shadow-amber-500/10 transition-all hover:scale-105 cursor-pointer group"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-[#D97706] hover:bg-amber-100/60 text-xs font-mono font-medium shadow-xs transition-all cursor-pointer group"
             >
-              <Coins className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-12 transition-transform" />
+              <Coins className="w-3.5 h-3.5 text-[#D97706] group-hover:rotate-12 transition-transform" />
               <span className="font-bold">{user.points.toLocaleString()}</span>
-              <span className="text-[10px] text-amber-500/80 font-bold">PTS</span>
+              <span className="text-[10px] text-amber-700/80 font-bold">PTS</span>
             </button>
           )}
 
@@ -380,12 +385,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
-                className="relative p-2 rounded-md bg-[#121216] border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer"
+                className="relative p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#406D50] hover:border-slate-300 transition-colors cursor-pointer shadow-xs"
                 title="Alertas de Wishlist en Marketplace"
               >
                 <Bell className="w-4 h-4" />
                 {unreadAlerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse ring-2 ring-[#0a0a0c]">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse ring-2 ring-white">
                     {unreadAlerts.length}
                   </span>
                 )}
@@ -393,53 +398,48 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Alerts Dropdown (RF-30) */}
               {showAlertsDropdown && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl bg-[#121216] border border-zinc-800 shadow-2xl p-3 z-50">
-                  <div className="flex items-center justify-between pb-2 border-b border-zinc-800 mb-2">
-                    <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-white border border-slate-200 shadow-xl p-3 z-50">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
+                    <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#406D50]" />
                       Alertas de Wishlist ({wishlistAlerts.length})
                     </span>
                     {wishlistAlerts.length > 0 && (
                       <button
                         onClick={clearAllAlerts}
-                        className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                        className="text-[11px] text-slate-500 hover:text-slate-800 cursor-pointer"
                       >
                         Limpiar
                       </button>
                     )}
                   </div>
+
                   {wishlistAlerts.length === 0 ? (
-                    <p className="text-xs text-zinc-400 py-3 text-center">
-                      No hay alertas pendientes en tu lista de deseos.
+                    <p className="text-xs text-slate-400 py-4 text-center">
+                      No hay alertas activas de wishlist.
                     </p>
                   ) : (
                     <div className="space-y-2 max-h-60 overflow-y-auto">
                       {wishlistAlerts.map((alert) => (
                         <div
                           key={alert.id}
-                          className={`p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                            alert.read
-                              ? 'bg-zinc-900/40 border-zinc-800 text-zinc-400'
-                              : 'bg-gradient-to-r from-red-500/10 via-zinc-900 to-amber-500/10 border-red-500/40 text-zinc-200'
-                          }`}
                           onClick={() => {
                             markAlertAsRead(alert.id);
-                            setActiveTab('marketplace');
+                            onOpenFigure(alert.figureId);
                             setShowAlertsDropdown(false);
                           }}
+                          className={`p-2 rounded-xl border text-xs cursor-pointer transition-colors ${
+                            alert.read
+                              ? 'bg-slate-50 border-slate-200 text-slate-500'
+                              : 'bg-[#EAF3ED] border-[#406D50]/30 text-slate-800 font-medium'
+                          }`}
                         >
-                          <div className="flex items-start justify-between gap-1">
-                            <span className="font-bold text-red-400 line-clamp-1">
-                              ⭐ ¡Figura en tu Wishlist disponible en Marketplace!
-                            </span>
-                          </div>
-                          <p className="text-xs text-zinc-200 font-semibold mt-1">
-                            {alert.figureName}
+                          <p className="line-clamp-2">
+                            ¡En tu Wishlist! {alert.figureName} a ¥{alert.priceJPY.toLocaleString()} por {alert.sellerName}
                           </p>
-                          <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
-                            <span>Vendedor: {alert.sellerName}</span>
-                            <span className="font-mono font-bold text-amber-400">¥{alert.priceJPY.toLocaleString()}</span>
-                          </div>
+                          <span className="text-[10px] font-mono text-slate-400 mt-1 block">
+                            {alert.createdAt}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -454,51 +454,51 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div ref={userDropdownRef} className="relative">
               <button
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
-                className="flex items-center gap-2 p-1 pl-2 rounded-md bg-[#121216] border border-zinc-800 hover:border-zinc-700 transition-colors"
+                className="flex items-center gap-2 p-1 pl-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 transition-colors shadow-xs cursor-pointer"
               >
                 <div className="text-right hidden sm:block">
-                  <span className="text-xs font-semibold text-zinc-200 block leading-tight">
+                  <span className="text-xs font-semibold text-slate-800 block leading-tight">
                     {user.displayName}
                   </span>
-                  <span className="text-[10px] text-amber-400/90 font-mono">
+                  <span className="text-[10px] text-[#406D50] font-mono">
                     Coleccionista Verificado
                   </span>
                 </div>
                 <img
                   src={user.avatarUrl}
                   alt={user.displayName}
-                  className="w-7 h-7 rounded object-cover border border-amber-500/30"
+                  className="w-7 h-7 rounded-lg object-cover border border-[#406D50]/30"
                 />
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
               {showUserDropdown && (
-                <div className="absolute right-0 mt-2 w-60 rounded-lg bg-[#121216] border border-zinc-800 shadow-2xl p-2 z-50 text-xs">
-                  <div className="px-3 py-2 border-b border-zinc-800 mb-1">
-                    <p className="font-semibold text-zinc-100">{user.displayName}</p>
-                    <p className="text-zinc-400 text-[11px] truncate">{user.email}</p>
-                    <div className="mt-2 flex items-center justify-between text-[11px] text-amber-400 font-mono">
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white border border-slate-200 shadow-xl p-2 z-50 text-xs">
+                  <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                    <p className="font-semibold text-slate-900">{user.displayName}</p>
+                    <p className="text-slate-500 text-[11px] truncate">{user.email}</p>
+                    <div className="mt-2 flex items-center justify-between text-[11px] text-[#D97706] font-mono">
                       <span>Racha: {user.loginStreak} días</span>
                       <span>{user.points} pts</span>
                     </div>
                   </div>
 
-                  {/* 1. Mi Colección & Vitrinas (RF-22) */}
+                  {/* 1. Mi Colección & Vitrinas */}
                   <button
                     onClick={() => {
                       setActiveTab('profile');
                       setShowUserDropdown(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors cursor-pointer ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                       activeTab === 'profile'
-                        ? 'bg-zinc-800 text-amber-400 font-semibold'
-                        : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                        ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
+                        : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
-                    <FolderHeart className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+                    <FolderHeart className="w-3.5 h-3.5 text-[#406D50] flex-shrink-0" />
                     <div>
                       <span className="block font-medium">Mi Colección & Vitrinas</span>
-                      <span className="text-[10px] text-zinc-400 font-mono block">
+                      <span className="text-[10px] text-slate-500 font-mono block">
                         Owned, Ordered, Wished y Vitrinas
                       </span>
                     </div>
@@ -510,9 +510,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onOpenEditProfile();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#406D50]" />
                     <span>Editar Perfil & Vitrinas</span>
                   </button>
 
@@ -522,18 +522,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                       if (onOpenPointsModal) onOpenPointsModal();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Coins className="w-3.5 h-3.5 text-amber-400" />
+                      <Coins className="w-3.5 h-3.5 text-[#D97706]" />
                       Puntos & Recompensas
                     </span>
-                    <span className="text-[10px] font-mono text-amber-400 font-bold px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                    <span className="text-[10px] font-mono text-[#D97706] font-bold px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200">
                       {user.points.toLocaleString()} PTS
                     </span>
                   </button>
 
-                  <div className="border-t border-zinc-800 my-1" />
+                  <div className="border-t border-slate-100 my-1" />
 
                   {/* Cerrar Sesión */}
                   <button
@@ -541,7 +541,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       logout();
                       setShowUserDropdown(false);
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Cerrar Sesión</span>
@@ -552,15 +552,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={() => loginAsDemoUser(false)}
-                className="px-2.5 py-1.5 rounded-md text-xs font-mono bg-zinc-800 text-amber-400 hover:bg-zinc-700"
-                title="Acceder con cuenta de coleccionista demo"
-              >
-                Demo Rápido
-              </button>
-              <button
                 onClick={onOpenAuthModal}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 transition-colors shadow-sm shadow-amber-500/20"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#406D50] hover:bg-[#345941] text-white transition-all shadow-xs cursor-pointer"
               >
                 Iniciar Sesión
               </button>
@@ -570,11 +563,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile sub-nav */}
-      <div className="md:hidden flex items-center justify-around border-t border-zinc-800/60 bg-[#0a0a0c] py-2 px-1">
+      <div className="md:hidden flex items-center justify-around border-t border-slate-200 bg-white py-2 px-1 text-slate-600">
         <button
           onClick={() => setActiveTab('home')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'home' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'home' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
           }`}
         >
           <Home className="w-4 h-4" />
@@ -589,7 +582,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }
           }}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'catalog' || activeTab === 'calendar' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'catalog' || activeTab === 'calendar' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
           }`}
         >
           <Database className="w-4 h-4" />
@@ -598,7 +591,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={() => setActiveTab('pictures')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'pictures' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'pictures' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
           }`}
         >
           <Camera className="w-4 h-4" />
@@ -607,7 +600,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={() => setActiveTab('marketplace')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'marketplace' ? 'text-amber-400 font-semibold' : 'text-zinc-400'
+            activeTab === 'marketplace' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
@@ -617,8 +610,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => setActiveTab('profile')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
             activeTab === 'profile' || activeTab === 'inventory'
-              ? 'text-amber-400 font-semibold'
-              : 'text-zinc-400'
+              ? 'text-[#406D50] font-semibold'
+              : 'text-slate-500'
           }`}
         >
           <User className="w-4 h-4" />

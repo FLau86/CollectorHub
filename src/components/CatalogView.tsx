@@ -142,9 +142,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   // 2. Datos segmentados para "Figuras"
   const figuresData = useMemo(() => {
     const list = figures.filter((f) => !f.hidden && isFiguresCategory(f.category));
-    // Últimas adiciones: ordenadas por ID descendente
     const latest = [...list].sort((a, b) => b.id.localeCompare(a.id));
-    // Salidas de la temporada / próximas: ordenadas por fecha de lanzamiento
     const releases = [...list].sort(
       (a, b) => new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime()
     );
@@ -179,8 +177,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       <div
         key={figure.id}
         onClick={() => onSelectFigure(figure.id)}
-        className={`group aspect-square bg-[#121216] border border-zinc-800/80 rounded-md overflow-hidden relative cursor-pointer hover:border-amber-500/80 transition-all select-none shadow-sm ${
-          figure.hidden ? 'opacity-40 border-dashed border-red-500/50' : ''
+        className={`group aspect-square bg-slate-50 border border-slate-200 rounded-md overflow-hidden relative cursor-pointer hover:border-[#406D50] hover:shadow-md transition-all select-none ${
+          figure.hidden ? 'opacity-40 border-dashed border-red-400' : ''
         }`}
       >
         <img
@@ -191,20 +189,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         />
 
         {/* Tooltip / Overlay flotante suave en hover */}
-        <div className="absolute inset-0 bg-black/85 p-2 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity z-20 text-left">
+        <div className="absolute inset-0 bg-slate-950/90 p-2 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity z-20 text-left">
           <div className="space-y-0.5">
-            <p className="text-xs font-bold text-zinc-100 line-clamp-2 leading-tight">
+            <p className="text-xs font-bold text-white line-clamp-2 leading-tight">
               {figure.character || figure.name}
             </p>
-            <p className="text-[10px] text-zinc-400 truncate font-mono">
+            <p className="text-[10px] text-slate-300 truncate font-mono">
               {figure.manufacturer}
             </p>
             <div className="flex items-center justify-between pt-1 text-[10px] font-mono">
-              <span className="text-amber-400 font-bold">{figure.scale}</span>
-              <span className="text-zinc-300">¥{figure.priceJPY.toLocaleString()}</span>
+              <span className="text-[#EAF3ED] font-bold">{figure.scale}</span>
+              <span className="text-amber-300 font-bold">¥{figure.priceJPY.toLocaleString()}</span>
             </div>
             {figure.releaseDate && (
-              <p className="text-[9px] text-zinc-500 font-mono">
+              <p className="text-[9px] text-slate-400 font-mono">
                 {figure.releaseDate}
               </p>
             )}
@@ -212,22 +210,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             {/* Badge de estado en colección */}
             {status === 'owned' && (
               <div className="pt-1">
-                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500 text-black">
-                  ✓ Owned
+                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#406D50] text-white">
+                  ✓ En Colección
                 </span>
               </div>
             )}
             {status === 'ordered' && (
               <div className="pt-1">
-                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-500 text-black">
-                  Ordered
+                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-600 text-white">
+                  Reservado
                 </span>
               </div>
             )}
             {status === 'wished' && (
               <div className="pt-1">
-                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500 text-black">
-                  Wished
+                <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-600 text-white">
+                  Deseado
                 </span>
               </div>
             )}
@@ -241,7 +239,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               e.stopPropagation();
               toggleHideFigure(figure.id);
             }}
-            className="absolute top-1 right-1 z-30 p-1 rounded bg-black/70 text-zinc-400 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-1 right-1 z-30 p-1 rounded bg-black/70 text-slate-200 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
             title={figure.hidden ? 'Mostrar en catálogo' : 'Ocultar (Admin)'}
           >
             {figure.hidden ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}
@@ -254,22 +252,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   return (
     <div className="space-y-5">
       {/* 1. BARRA DE PESTAÑAS SUPERIOR ESTILO MFC */}
-      <div className="bg-[#121216] border border-zinc-800 rounded-xl p-2 shadow-md flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+      <div className="bg-white border border-slate-200 rounded-xl p-2 shadow-xs flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5">
           {/* [Items] */}
           <button
             onClick={() => handleSelectSection('items')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'items'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Items</span>
             <span
               className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                activeSection === 'items' ? 'bg-black/30 text-black font-extrabold' : 'bg-zinc-800 text-zinc-400'
+                activeSection === 'items' ? 'bg-white/20 text-white font-bold' : 'bg-slate-100 text-slate-600'
               }`}
             >
               {counts.items}
@@ -281,15 +279,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => handleSelectSection('figures')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'figures'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Figuras</span>
             <span
               className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                activeSection === 'figures' ? 'bg-black/30 text-black font-extrabold' : 'bg-zinc-800 text-zinc-400'
+                activeSection === 'figures' ? 'bg-white/20 text-white font-bold' : 'bg-slate-100 text-slate-600'
               }`}
             >
               {counts.figures}
@@ -301,15 +299,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => handleSelectSection('goods')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'goods'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Package className="w-3.5 h-3.5" />
             <span>Goods</span>
             <span
               className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                activeSection === 'goods' ? 'bg-black/30 text-black font-extrabold' : 'bg-zinc-800 text-zinc-400'
+                activeSection === 'goods' ? 'bg-white/20 text-white font-bold' : 'bg-slate-100 text-slate-600'
               }`}
             >
               {counts.goods}
@@ -321,15 +319,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => handleSelectSection('media')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'media'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Disc className="w-3.5 h-3.5" />
             <span>Media</span>
             <span
               className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                activeSection === 'media' ? 'bg-black/30 text-black font-extrabold' : 'bg-zinc-800 text-zinc-400'
+                activeSection === 'media' ? 'bg-white/20 text-white font-bold' : 'bg-slate-100 text-slate-600'
               }`}
             >
               {counts.media}
@@ -341,8 +339,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => handleSelectSection('calendar')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'calendar'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -354,8 +352,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onClick={() => handleSelectSection('activity')}
             className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
               activeSection === 'activity'
-                ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                ? 'bg-[#406D50] text-white font-bold shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -367,7 +365,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         {user?.role === 'admin' && (
           <button
             onClick={onOpenAddFigureModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm transition-colors whitespace-nowrap ml-2"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-semibold text-xs shadow-xs transition-colors whitespace-nowrap ml-2"
             title="Registrar nuevo artículo en la enciclopedia (Admin)"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -380,22 +378,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* --- VISTA: FIGURAS --- */}
       {activeSection === 'figures' && (
-        <div className="space-y-7">
+        <div className="space-y-6">
           {/* Bloque A: Últimas Adiciones */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#406D50]" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Últimas Adiciones
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Figuras Scale, Nendoroid, Figma y Prize agregadas recientemente
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 text-amber-400 border border-zinc-700/80">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EAF3ED] text-[#2D5A3E] font-medium border border-[#406D50]/20">
                 {figuresData.latest.length} registradas
               </span>
             </div>
@@ -406,22 +404,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </div>
 
           {/* Bloque B: Salidas de la Temporada / Este Mes */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-sm shadow-sky-400/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-sky-600" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Salidas de la Temporada / Próximos Lanzamientos
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Figuras programadas según cronograma de fabricantes
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => handleSelectSection('calendar')}
-                className="flex items-center gap-1 text-[11px] font-mono text-sky-400 hover:text-sky-300 transition-colors"
+                className="flex items-center gap-1 text-[11px] font-medium text-[#406D50] hover:text-[#345941] transition-colors"
               >
                 <span>Ver en Calendario</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -437,22 +435,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* --- VISTA: GOODS --- */}
       {activeSection === 'goods' && (
-        <div className="space-y-7">
+        <div className="space-y-6">
           {/* Bloque A: Últimas Adiciones en Goods */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#406D50]" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Últimas Adiciones en Goods
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Peluches gigantes, réplicas oficiales, llaveros y pins conmemorativos
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 text-emerald-400 border border-zinc-700/80">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EAF3ED] text-[#2D5A3E] font-medium border border-[#406D50]/20">
                 {goodsData.latest.length} artículos
               </span>
             </div>
@@ -463,22 +461,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </div>
 
           {/* Bloque B: Salidas del Mes / Próximos Lanzamientos */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Salidas del Mes / Próximos Lanzamientos
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Disponibilidad oficial de réplicas y mercadería japonesa
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => handleSelectSection('calendar')}
-                className="flex items-center gap-1 text-[11px] font-mono text-amber-400 hover:text-amber-300 transition-colors"
+                className="flex items-center gap-1 text-[11px] font-medium text-[#406D50] hover:text-[#345941] transition-colors"
               >
                 <span>Ver en Calendario</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -494,22 +492,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
       {/* --- VISTA: MEDIA --- */}
       {activeSection === 'media' && (
-        <div className="space-y-7">
+        <div className="space-y-6">
           {/* Bloque A: Últimas Adiciones en Media */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-sm shadow-purple-500/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#406D50]" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Últimas Adiciones en Media
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Soundtracks originales, ediciones especiales en Blu-ray y artbooks
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 text-purple-400 border border-zinc-700/80">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EAF3ED] text-[#2D5A3E] font-medium border border-[#406D50]/20">
                 {mediaData.latest.length} publicaciones
               </span>
             </div>
@@ -520,22 +518,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </div>
 
           {/* Bloque B: Lanzamientos Oficiales */}
-          <div className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50" />
+                <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                 <div>
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-100 tracking-tight">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
                     Lanzamientos Programados de Media
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-500">
                     Cronograma de álbumes y ediciones memoriales
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => handleSelectSection('calendar')}
-                className="flex items-center gap-1 text-[11px] font-mono text-amber-400 hover:text-amber-300 transition-colors"
+                className="flex items-center gap-1 text-[11px] font-medium text-[#406D50] hover:text-[#345941] transition-colors"
               >
                 <span>Ver en Calendario</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -563,21 +561,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {activeSection === 'activity' && (
         <div className="space-y-6">
           {/* Barra de filtros de Actividad */}
-          <div className="p-3 rounded-xl bg-[#121216] border border-zinc-800 flex items-center justify-between flex-wrap gap-3">
+          <div className="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between flex-wrap gap-3 shadow-xs">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-amber-500" />
-              <span className="text-xs font-bold text-zinc-100">
+              <Activity className="w-4 h-4 text-[#406D50]" />
+              <span className="text-xs font-bold text-slate-900">
                 Flujo de Actividad Comunitaria
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 p-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs">
+            <div className="flex items-center gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
               <button
                 onClick={() => setActivityFeedFilter('all')}
                 className={`px-3 py-1 rounded-md font-medium transition-all ${
                   activityFeedFilter === 'all'
-                    ? 'bg-zinc-800 text-amber-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Todo
@@ -586,8 +584,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 onClick={() => setActivityFeedFilter('figures')}
                 className={`px-3 py-1 rounded-md font-medium transition-all ${
                   activityFeedFilter === 'figures'
-                    ? 'bg-zinc-800 text-amber-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Artículos
@@ -596,8 +594,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 onClick={() => setActivityFeedFilter('photos')}
                 className={`px-3 py-1 rounded-md font-medium transition-all ${
                   activityFeedFilter === 'photos'
-                    ? 'bg-zinc-800 text-amber-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Fotos
@@ -606,8 +604,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 onClick={() => setActivityFeedFilter('reviews')}
                 className={`px-3 py-1 rounded-md font-medium transition-all ${
                   activityFeedFilter === 'reviews'
-                    ? 'bg-zinc-800 text-amber-400 font-bold'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Reseñas
@@ -618,25 +616,25 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Columna 1: Últimas Figuras Agregadas */}
             {(activityFeedFilter === 'all' || activityFeedFilter === 'figures') && (
-              <div className="bg-[#121216]/90 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-500" />
-                    <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-tight">
+                    <Sparkles className="w-4 h-4 text-[#406D50]" />
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
                       Nuevas Figuras
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400">Enciclopedia</span>
+                  <span className="text-[10px] font-mono text-slate-400">Enciclopedia</span>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {figures.slice(0, 6).map((fig) => (
                     <div
                       key={fig.id}
                       onClick={() => onSelectFigure(fig.id)}
-                      className="group p-2 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-amber-500/50 transition-all flex items-center gap-3 cursor-pointer"
+                      className="group p-2 rounded-lg bg-slate-50 border border-slate-200 hover:border-[#406D50]/50 hover:bg-[#EAF3ED]/20 transition-all flex items-center gap-3 cursor-pointer"
                     >
-                      <div className="w-12 h-12 rounded overflow-hidden bg-zinc-950 flex-shrink-0 border border-zinc-800">
+                      <div className="w-12 h-12 rounded overflow-hidden bg-slate-100 flex-shrink-0 border border-slate-200">
                         <img
                           src={fig.image}
                           alt={fig.name}
@@ -644,18 +642,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-zinc-200 group-hover:text-amber-400 transition-colors truncate">
+                        <p className="text-xs font-semibold text-slate-800 group-hover:text-[#406D50] transition-colors truncate">
                           {fig.character || fig.name}
                         </p>
-                        <p className="text-[10px] text-zinc-400 truncate font-mono">
+                        <p className="text-[10px] text-slate-500 truncate font-mono">
                           {fig.franchise} • {fig.scale}
                         </p>
-                        <div className="flex items-center justify-between pt-0.5 text-[10px] font-mono text-zinc-500">
-                          <span>¥{fig.priceJPY.toLocaleString()}</span>
-                          <span className="text-amber-500">{fig.category}</span>
+                        <div className="flex items-center justify-between pt-0.5 text-[10px] font-mono text-slate-500">
+                          <span className="font-bold text-[#D97706]">¥{fig.priceJPY.toLocaleString()}</span>
+                          <span className="text-[#406D50] font-medium">{fig.category}</span>
                         </div>
                       </div>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-amber-400 transition-colors" />
+                      <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#406D50] transition-colors" />
                     </div>
                   ))}
                 </div>
@@ -664,15 +662,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
             {/* Columna 2: Fotos Subidas por Coleccionistas */}
             {(activityFeedFilter === 'all' || activityFeedFilter === 'photos') && (
-              <div className="bg-[#121216]/90 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <Camera className="w-4 h-4 text-emerald-400" />
-                    <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-tight">
+                    <Camera className="w-4 h-4 text-[#406D50]" />
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
                       Fotos de Vitrinas
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400">Comunidad</span>
+                  <span className="text-[10px] font-mono text-slate-400">Comunidad</span>
                 </div>
 
                 <div className="space-y-3">
@@ -680,7 +678,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <div
                       key={photo.id}
                       onClick={() => onSelectFigure(photo.figureId)}
-                      className="group p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-emerald-500/50 transition-all cursor-pointer space-y-2"
+                      className="group p-2.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-[#406D50]/50 hover:bg-[#EAF3ED]/10 transition-all cursor-pointer space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div
@@ -688,40 +686,40 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                             e.stopPropagation();
                             onOpenUserProfile && onOpenUserProfile(photo.userId);
                           }}
-                          className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-amber-400 transition-colors"
+                          className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-[#406D50] transition-colors"
                           title="Ver perfil del coleccionista"
                         >
                           <img
                             src={photo.userAvatar}
                             alt={photo.userName}
-                            className="w-5 h-5 rounded-full object-cover border border-zinc-700 group-hover:border-amber-400 transition-colors"
+                            className="w-5 h-5 rounded-full object-cover border border-slate-200 group-hover:border-[#406D50] transition-colors"
                           />
-                          <span className="text-xs font-medium text-zinc-300 truncate group-hover:text-amber-400 transition-colors">
+                          <span className="text-xs font-medium text-slate-800 truncate group-hover:text-[#406D50] transition-colors">
                             {photo.userName}
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono text-zinc-500">
+                        <span className="text-[10px] font-mono text-slate-400">
                           {photo.createdAt}
                         </span>
                       </div>
 
-                      <div className="relative aspect-video rounded overflow-hidden bg-zinc-950 border border-zinc-800/80">
+                      <div className="relative aspect-video rounded overflow-hidden bg-slate-100 border border-slate-200">
                         <img
                           src={photo.photoUrl}
                           alt={photo.caption}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />
-                        <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-amber-400 flex items-center gap-1">
-                          <Heart className="w-2.5 h-2.5 fill-amber-400" />
+                        <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-[10px] font-mono text-amber-300 flex items-center gap-1">
+                          <Heart className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                           <span>{photo.likes}</span>
                         </div>
                       </div>
 
-                      <p className="text-[11px] text-zinc-300 line-clamp-2 leading-relaxed">
+                      <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">
                         {photo.caption}
                       </p>
 
-                      <div className="text-[10px] font-mono text-zinc-400 group-hover:text-emerald-400 transition-colors flex items-center justify-between pt-1 border-t border-zinc-800/60">
+                      <div className="text-[10px] font-mono text-slate-500 group-hover:text-[#406D50] transition-colors flex items-center justify-between pt-1 border-t border-slate-200">
                         <span className="truncate">{photo.figureName}</span>
                         <ArrowUpRight className="w-3 h-3 flex-shrink-0" />
                       </div>
@@ -733,26 +731,25 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
             {/* Columna 3: Reseñas Recientes */}
             {(activityFeedFilter === 'all' || activityFeedFilter === 'reviews') && (
-              <div className="bg-[#121216]/90 border border-zinc-800 rounded-xl p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-purple-400" />
-                    <h4 className="text-xs font-bold text-zinc-100 uppercase tracking-tight">
+                    <MessageSquare className="w-4 h-4 text-[#406D50]" />
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
                       Reseñas Recientes
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-zinc-400">Opiniones</span>
+                  <span className="text-[10px] font-mono text-slate-400">Opiniones</span>
                 </div>
 
                 <div className="space-y-3">
                   {reviews.map((rev) => {
                     const fig = figures.find((f) => f.id === rev.figureId);
-
                     return (
                       <div
                         key={rev.id}
                         onClick={() => onSelectFigure(rev.figureId)}
-                        className="group p-3 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-purple-500/50 transition-all cursor-pointer space-y-2"
+                        className="group p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-[#406D50]/50 hover:bg-[#EAF3ED]/10 transition-all cursor-pointer space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div
@@ -760,15 +757,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                               e.stopPropagation();
                               onOpenUserProfile && onOpenUserProfile(rev.userId);
                             }}
-                            className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-amber-400 transition-colors"
+                            className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-[#406D50] transition-colors"
                             title="Ver perfil del coleccionista"
                           >
                             <img
                               src={rev.userAvatar}
                               alt={rev.userName}
-                              className="w-5 h-5 rounded-full object-cover border border-zinc-700 group-hover:border-amber-400 transition-colors"
+                              className="w-5 h-5 rounded-full object-cover border border-slate-200 group-hover:border-[#406D50] transition-colors"
                             />
-                            <span className="text-xs font-medium text-zinc-300 truncate group-hover:text-amber-400 transition-colors">
+                            <span className="text-xs font-medium text-slate-800 truncate group-hover:text-[#406D50] transition-colors">
                               {rev.userName}
                             </span>
                           </div>
@@ -778,21 +775,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                                 key={i}
                                 className={`w-3 h-3 ${
                                   i < rev.rating
-                                    ? 'text-amber-400 fill-amber-400'
-                                    : 'text-zinc-700'
+                                    ? 'text-amber-500 fill-amber-500'
+                                    : 'text-slate-200'
                                 }`}
                               />
                             ))}
                           </div>
                         </div>
 
-                        <p className="text-[11px] text-zinc-300 line-clamp-3 leading-relaxed italic">
+                        <p className="text-[11px] text-slate-600 line-clamp-3 leading-relaxed italic">
                           "{rev.comment}"
                         </p>
 
-                        <div className="text-[10px] font-mono text-zinc-400 group-hover:text-purple-400 transition-colors flex items-center justify-between pt-1 border-t border-zinc-800/60">
+                        <div className="text-[10px] font-mono text-slate-500 group-hover:text-[#406D50] transition-colors flex items-center justify-between pt-1 border-t border-slate-200">
                           <span className="truncate">{fig ? fig.character || fig.name : rev.figureId}</span>
-                          <span className="text-zinc-500 flex items-center gap-1">
+                          <span className="text-slate-400 flex items-center gap-1">
                             <ThumbsUp className="w-2.5 h-2.5" />
                             {rev.helpfulVotes}
                           </span>
@@ -811,11 +808,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       {activeSection === 'items' && (
         <div className="space-y-4">
           {/* Barra de Filtros Compacta y Sobria */}
-          <div className="p-3 rounded-xl bg-[#121216] border border-zinc-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md">
+          <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
             {/* Indicador de conteo */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-zinc-400 font-mono">
-                Mostrando <strong className="text-amber-400">{filteredItems.length}</strong> artículos en la enciclopedia
+              <span className="text-xs text-slate-600 font-mono">
+                Mostrando <strong className="text-[#406D50]">{filteredItems.length}</strong> artículos en la enciclopedia
               </span>
             </div>
 
@@ -825,7 +822,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-700/80 text-zinc-200 text-xs focus:outline-none focus:border-amber-500/80"
+                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
               >
                 <option value="all">Categorías (Todas)</option>
                 <option value="Scale">Scale Figure</option>
@@ -840,7 +837,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={selectedMaker}
                 onChange={(e) => setSelectedMaker(e.target.value)}
-                className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-700/80 text-zinc-200 text-xs focus:outline-none focus:border-amber-500/80 max-w-[140px] truncate"
+                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] max-w-[140px] truncate"
               >
                 <option value="all">Fabricantes (Todos)</option>
                 {manufacturers.map((maker) => (
@@ -854,7 +851,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={selectedScale}
                 onChange={(e) => setSelectedScale(e.target.value)}
-                className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-700/80 text-zinc-200 text-xs focus:outline-none focus:border-amber-500/80"
+                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
               >
                 <option value="all">Escalas (Todas)</option>
                 {scales.map((scale) => (
@@ -868,7 +865,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="px-2 py-1.5 rounded-md bg-zinc-900 border border-zinc-700/80 text-zinc-300 text-xs focus:outline-none focus:border-amber-500/80"
+                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
               >
                 <option value="date_desc">Lanzamiento: Recientes</option>
                 <option value="date_asc">Lanzamiento: Antiguos</option>
@@ -881,12 +878,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
           {/* Cuadrícula de miniaturas de alta densidad */}
           {filteredItems.length === 0 ? (
-            <div className="py-16 text-center rounded-xl bg-[#121216] border border-zinc-800">
-              <Filter className="w-10 h-10 text-zinc-600 mx-auto mb-2" />
-              <p className="text-zinc-300 font-medium text-sm">
+            <div className="py-16 text-center rounded-xl bg-white border border-slate-200 shadow-xs">
+              <Filter className="w-10 h-10 text-slate-400 mx-auto mb-2" />
+              <p className="text-slate-800 font-semibold text-sm">
                 No se encontraron artículos con los filtros actuales.
               </p>
-              <p className="text-zinc-500 text-xs mt-1">
+              <p className="text-slate-500 text-xs mt-1">
                 Prueba limpiando los términos de búsqueda o filtros.
               </p>
             </div>

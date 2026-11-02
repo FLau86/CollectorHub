@@ -50,19 +50,19 @@ export const PointsModal: React.FC<PointsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#121216] border border-zinc-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-5 shadow-2xl my-6 relative text-zinc-100">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-5 shadow-2xl my-6 relative text-slate-800">
         {/* Cabecera del Modal */}
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-[#D97706] shadow-xs">
               <Coins className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-zinc-100 tracking-tight flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
                 Puntos & Recompensas Comunitarias
               </h2>
-              <p className="text-xs text-zinc-400 font-mono">
+              <p className="text-xs text-slate-500 font-mono">
                 Sistema de reputación y personalización de vitrinas (RF-38 a RF-40)
               </p>
             </div>
@@ -70,7 +70,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -78,14 +78,14 @@ export const PointsModal: React.FC<PointsModalProps> = ({
 
         {/* Notificaciones de éxito o error */}
         {successMessage && (
-          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2 font-mono">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 font-mono">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
             <span>{successMessage}</span>
           </div>
         )}
         {errorMessage && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2 font-mono">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2 font-mono">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -93,118 +93,118 @@ export const PointsModal: React.FC<PointsModalProps> = ({
         {/* 1. Saldo Actual y Estado de la Racha (RF-38) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Tarjeta de Saldo */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-900 to-[#181820] border border-amber-500/30 shadow-inner flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider block">
                 Saldo Disponible
               </span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl sm:text-3xl font-extrabold font-mono text-amber-400">
+                <span className="text-2xl sm:text-3xl font-extrabold font-mono text-[#D97706]">
                   {user.points.toLocaleString()}
                 </span>
-                <span className="text-xs font-mono font-bold text-amber-500/90">
+                <span className="text-xs font-mono font-bold text-amber-700">
                   PTS
                 </span>
               </div>
             </div>
-            <div className="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-[#D97706]">
               <Coins className="w-6 h-6" />
             </div>
           </div>
 
           {/* Tarjeta de Racha de Días Consecutivos (RF-38) */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-zinc-900 to-[#181820] border border-orange-500/30 shadow-inner flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200 flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider block">
                 Racha de Conexión Diaria (RF-38)
               </span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl sm:text-3xl font-extrabold font-mono text-orange-400">
+                <span className="text-2xl sm:text-3xl font-extrabold font-mono text-orange-600">
                   {user.loginStreak || 1}
                 </span>
-                <span className="text-xs font-mono font-semibold text-zinc-400">
+                <span className="text-xs font-mono font-semibold text-slate-600">
                   {user.loginStreak === 1 ? 'día consecutivo' : 'días consecutivos'}
                 </span>
               </div>
-              <p className="text-[10px] text-zinc-500 font-mono mt-0.5">
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">
                 Último registro: {user.lastLoginDate || 'Hoy'}
               </p>
             </div>
-            <div className="w-12 h-12 rounded-full bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400">
+            <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center text-orange-600">
               <Flame className="w-6 h-6 animate-pulse" />
             </div>
           </div>
         </div>
 
         {/* 2. Tabla Explicativa de Recompensas Comunitarias (RF-39) */}
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2">
-            <h3 className="text-xs font-bold text-zinc-200 uppercase tracking-tight flex items-center gap-2">
-              <Award className="w-4 h-4 text-amber-500" />
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#406D50]" />
               ¿Cómo Ganar Más Puntos? (RF-39)
             </h3>
-            <span className="text-[10px] font-mono text-zinc-500">
+            <span className="text-[10px] font-mono text-slate-500">
               Bonificaciones automáticas
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-between">
+            <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-md bg-[#EAF3ED] text-[#2D5A3E] flex items-center justify-center">
                   <Camera className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-200 block">Subir foto real</span>
-                  <span className="text-[10px] text-zinc-500">En comunidad o ficha</span>
+                  <span className="font-semibold text-slate-800 block">Subir foto real</span>
+                  <span className="text-[10px] text-slate-400">En comunidad o ficha</span>
                 </div>
               </div>
-              <span className="font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 text-xs">
+              <span className="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-xs">
                 +100 PTS
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-between">
+            <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-purple-500/10 text-purple-400 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center">
                   <MessageSquare className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-200 block">Redactar reseña técnica</span>
-                  <span className="text-[10px] text-zinc-500">Evaluación de acabados</span>
+                  <span className="font-semibold text-slate-800 block">Redactar reseña técnica</span>
+                  <span className="text-[10px] text-slate-400">Evaluación de acabados</span>
                 </div>
               </div>
-              <span className="font-mono font-bold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20 text-xs">
+              <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-xs">
                 +100 PTS
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-between">
+            <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-md bg-amber-50 text-[#D97706] flex items-center justify-center">
                   <ShoppingBag className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-200 block">Concretar venta C2C</span>
-                  <span className="text-[10px] text-zinc-500">En Marketplace oficial</span>
+                  <span className="font-semibold text-slate-800 block">Concretar venta C2C</span>
+                  <span className="text-[10px] text-slate-400">En Marketplace oficial</span>
                 </div>
               </div>
-              <span className="font-mono font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 text-xs">
+              <span className="font-mono font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-xs">
                 +150 PTS
               </span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-between">
+            <div className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-md bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                <div className="w-7 h-7 rounded-md bg-sky-50 text-sky-700 flex items-center justify-center">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-semibold text-zinc-200 block">Registrar compra</span>
-                  <span className="text-[10px] text-zinc-500">Transacción completada</span>
+                  <span className="font-semibold text-slate-800 block">Registrar compra</span>
+                  <span className="text-[10px] text-slate-400">Transacción completada</span>
                 </div>
               </div>
-              <span className="font-mono font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20 text-xs">
+              <span className="font-mono font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200 text-xs">
                 +50 PTS
               </span>
             </div>
@@ -213,13 +213,13 @@ export const PointsModal: React.FC<PointsModalProps> = ({
 
         {/* 3. Catálogo Interactivo de Vitrinas Canjeables (RF-40) */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <div>
-              <h3 className="text-xs font-bold text-zinc-200 uppercase tracking-tight flex items-center gap-2">
-                <Layers className="w-4 h-4 text-amber-500" />
+              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#406D50]" />
                 Expositores & Vitrinas Canjeables para Perfil (RF-40)
               </h3>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-slate-500">
                 Canjea tus puntos para desbloquear nuevos módulos de exhibición interactiva.
               </p>
             </div>
@@ -230,7 +230,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
                   onClose();
                   onOpenEditProfile();
                 }}
-                className="text-xs font-mono text-amber-400 hover:text-amber-300 flex items-center gap-1 font-semibold"
+                className="text-xs font-mono text-[#406D50] hover:text-[#345941] flex items-center gap-1 font-semibold"
               >
                 <span>Configurar en Perfil</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -247,47 +247,47 @@ export const PointsModal: React.FC<PointsModalProps> = ({
                   key={showcase.id}
                   className={`p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     showcase.unlocked
-                      ? 'bg-zinc-900/90 border-emerald-500/30 shadow-sm'
-                      : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700'
+                      ? 'bg-[#EAF3ED]/40 border-[#406D50]/30 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs sm:text-sm text-zinc-100">
+                      <span className="font-bold text-xs sm:text-sm text-slate-900">
                         {showcase.title}
                       </span>
                       {showcase.unlocked ? (
-                        <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" />
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3 text-[#406D50]" />
                           DESBLOQUEADO
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
                           {showcase.pointCost} PTS
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed">
                       {showcase.description}
                     </p>
-                    <span className="text-[10px] font-mono text-zinc-500 block">
+                    <span className="text-[10px] font-mono text-slate-400 block">
                       Capacidad: {showcase.maxSlots} ranuras de exhibición
                     </span>
                   </div>
 
                   <div className="flex-shrink-0 self-end sm:self-center">
                     {showcase.unlocked ? (
-                      <span className="text-xs font-mono text-emerald-400 font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 inline-block">
+                      <span className="text-xs font-mono text-[#2D5A3E] font-semibold px-3 py-1.5 rounded-lg bg-[#EAF3ED] border border-[#406D50]/20 inline-block">
                         Disponible en Perfil
                       </span>
                     ) : (
                       <button
                         onClick={() => handleUnlock(showcase.id, showcase.title)}
                         disabled={!canAfford}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
+                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs ${
                           canAfford
-                            ? 'bg-amber-500 hover:bg-amber-400 text-black shadow-amber-500/20 cursor-pointer hover:scale-105'
-                            : 'bg-zinc-800 text-zinc-500 border border-zinc-700/50 cursor-not-allowed opacity-60'
+                            ? 'bg-[#406D50] hover:bg-[#345941] text-white cursor-pointer'
+                            : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed opacity-60'
                         }`}
                         title={
                           canAfford
@@ -307,13 +307,13 @@ export const PointsModal: React.FC<PointsModalProps> = ({
         </div>
 
         {/* Pie del modal */}
-        <div className="flex items-center justify-between pt-3 border-t border-zinc-800 text-xs">
-          <span className="text-zinc-500 text-[11px] font-mono">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+          <span className="text-slate-400 text-[11px] font-mono">
             CollectorHub Rewards • Persistencia sincronizada
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors"
+            className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors"
           >
             Cerrar
           </button>
@@ -322,4 +322,3 @@ export const PointsModal: React.FC<PointsModalProps> = ({
     </div>
   );
 };
-

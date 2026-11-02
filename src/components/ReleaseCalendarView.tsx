@@ -145,21 +145,21 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
   return (
     <div className="space-y-5">
       {/* 1. Cabecera limpia y técnica del Calendario */}
-      <div className="p-4 rounded-xl bg-[#121216] border border-zinc-800 space-y-4 shadow-md">
+      <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-4 shadow-xs">
         {/* Fila 1: Título / Switcher y Selector de Año */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-3">
             {onSwitchToGrid && (
-              <div className="flex items-center p-1 rounded-lg bg-zinc-900 border border-zinc-800">
+              <div className="flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200">
                 <button
                   onClick={onSwitchToGrid}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
                   title="Volver a la vista de cuadrícula"
                 >
                   <Grid className="w-3.5 h-3.5" />
                   <span>Cuadrícula</span>
                 </button>
-                <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500 text-black shadow-sm">
+                <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#406D50] text-white shadow-xs">
                   <CalendarIcon className="w-3.5 h-3.5" />
                   <span>Calendario</span>
                 </button>
@@ -168,29 +168,29 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
 
             {!onSwitchToGrid && (
               <div className="flex items-center gap-2">
-                <CalendarIcon className="w-5 h-5 text-amber-500" />
-                <h2 className="text-sm font-bold text-zinc-100 tracking-tight">
+                <CalendarIcon className="w-5 h-5 text-[#406D50]" />
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                   Calendario de Salidas
                 </h2>
               </div>
             )}
 
-            <span className="text-xs text-zinc-400 font-mono hidden md:inline">
+            <span className="text-xs text-slate-500 font-mono hidden md:inline">
               Lanzamientos en {MONTH_NAMES[selectedMonth - 1]} {selectedYear}:{' '}
-              <strong className="text-amber-400">{monthFigures.length}</strong>
+              <strong className="text-[#406D50] font-bold">{monthFigures.length}</strong>
             </span>
           </div>
 
           {/* Selector de Año (2024, 2025, 2026, 2027) */}
-          <div className="flex items-center gap-1 bg-zinc-900/80 p-1 rounded-lg border border-zinc-800 self-start sm:self-center">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 self-start sm:self-center">
             {availableYears.map((year) => (
               <button
                 key={year}
                 onClick={() => setSelectedYear(year)}
                 className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
                   selectedYear === year
-                    ? 'bg-amber-500 text-black shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
+                    ? 'bg-[#406D50] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
                 }`}
               >
                 {year}
@@ -201,18 +201,18 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
 
         {/* Fila 2: Filtro rápido de tipo [Todos] [Figuras] [Goods] [Media] */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-zinc-900/90 border border-zinc-800 text-xs">
+          <div className="flex items-center gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
             <button
               onClick={() => setSelectedType('all')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
                 selectedType === 'all'
-                  ? 'bg-zinc-800 text-amber-400 font-bold shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Todos</span>
-              <span className="text-[10px] font-mono px-1 rounded bg-black/40 text-zinc-300">
+              <span className="text-[10px] font-mono px-1 rounded bg-slate-200 text-slate-700">
                 {typeCounts.all}
               </span>
             </button>
@@ -221,13 +221,13 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
               onClick={() => setSelectedType('figures')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
                 selectedType === 'figures'
-                  ? 'bg-zinc-800 text-amber-400 font-bold shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <Sparkles className="w-3.5 h-3.5 text-[#406D50]" />
               <span>Figuras</span>
-              <span className="text-[10px] font-mono px-1 rounded bg-black/40 text-zinc-300">
+              <span className="text-[10px] font-mono px-1 rounded bg-slate-200 text-slate-700">
                 {typeCounts.figures}
               </span>
             </button>
@@ -236,13 +236,13 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
               onClick={() => setSelectedType('goods')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
                 selectedType === 'goods'
-                  ? 'bg-zinc-800 text-amber-400 font-bold shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Package className="w-3.5 h-3.5 text-emerald-400" />
+              <Package className="w-3.5 h-3.5 text-emerald-600" />
               <span>Goods</span>
-              <span className="text-[10px] font-mono px-1 rounded bg-black/40 text-zinc-300">
+              <span className="text-[10px] font-mono px-1 rounded bg-slate-200 text-slate-700">
                 {typeCounts.goods}
               </span>
             </button>
@@ -251,19 +251,19 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
               onClick={() => setSelectedType('media')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-all ${
                 selectedType === 'media'
-                  ? 'bg-zinc-800 text-amber-400 font-bold shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-white text-[#406D50] font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Disc className="w-3.5 h-3.5 text-purple-400" />
+              <Disc className="w-3.5 h-3.5 text-indigo-600" />
               <span>Media</span>
-              <span className="text-[10px] font-mono px-1 rounded bg-black/40 text-zinc-300">
+              <span className="text-[10px] font-mono px-1 rounded bg-slate-200 text-slate-700">
                 {typeCounts.media}
               </span>
             </button>
           </div>
 
-          <span className="text-[11px] font-mono text-zinc-500">
+          <span className="text-[11px] font-mono text-slate-400">
             {MONTH_NAMES[selectedMonth - 1]} {selectedYear} • {selectedType.toUpperCase()}
           </span>
         </div>
@@ -281,17 +281,17 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
                 onClick={() => setSelectedMonth(monthNumber)}
                 className={`p-2 rounded-lg text-xs font-medium transition-all text-center flex flex-col items-center justify-center relative ${
                   isSelected
-                    ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20 ring-1 ring-amber-400'
-                    : 'bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 hover:text-white border border-zinc-800/80'
+                    ? 'bg-[#406D50] text-white font-bold shadow-xs ring-1 ring-[#406D50]'
+                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200'
                 }`}
               >
                 <span className="truncate text-xs">{name}</span>
                 {count > 0 && (
                   <span
-                    className={`text-[9px] font-mono mt-0.5 px-1 rounded-full ${
+                    className={`text-[9px] font-mono mt-0.5 px-1.5 py-0.2 rounded-full ${
                       isSelected
-                        ? 'bg-black/30 text-black font-extrabold'
-                        : 'bg-zinc-800 text-amber-400 border border-zinc-700'
+                        ? 'bg-white/20 text-white font-bold'
+                        : 'bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20 font-semibold'
                     }`}
                   >
                     {count}
@@ -305,12 +305,12 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
 
       {/* 2. Agrupación Cronológica por Días Exactos */}
       {groupedByDay.length === 0 ? (
-        <div className="py-20 text-center rounded-xl bg-[#121216] border border-zinc-800 shadow-md space-y-2">
-          <CalendarIcon className="w-10 h-10 text-zinc-600 mx-auto" />
-          <h3 className="text-sm font-semibold text-zinc-200">
+        <div className="py-20 text-center rounded-xl bg-white border border-slate-200 shadow-xs space-y-2">
+          <CalendarIcon className="w-10 h-10 text-slate-400 mx-auto" />
+          <h3 className="text-sm font-semibold text-slate-800">
             No hay lanzamientos programados
           </h3>
-          <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
             No se han registrado salidas oficiales para {MONTH_NAMES[selectedMonth - 1]} de {selectedYear} con el filtro actual. Selecciona otro mes o tipo de artículo en la barra superior.
           </p>
         </div>
@@ -319,18 +319,18 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
           {groupedByDay.map(({ date, header, figures: dayFigures }) => (
             <div
               key={date}
-              className="bg-[#121216]/80 border border-zinc-800/80 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-sm"
+              className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs"
             >
               {/* Encabezado elegante en español: "DíaSemana DD de Mes" */}
-              <div className="flex items-center gap-3 border-b border-zinc-800/80 pb-2.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50 flex-shrink-0" />
-                <h3 className="text-xs sm:text-sm font-bold text-zinc-100 font-mono tracking-tight uppercase">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-2.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-[#406D50] flex-shrink-0" />
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 font-mono tracking-tight uppercase">
                   {header}
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 text-amber-400 border border-zinc-700/80">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EAF3ED] text-[#2D5A3E] font-medium border border-[#406D50]/20">
                   {dayFigures.length} {dayFigures.length === 1 ? 'artículo' : 'artículos'}
                 </span>
-                <div className="flex-1 h-px bg-zinc-800/80" />
+                <div className="flex-1 h-px bg-slate-100" />
               </div>
 
               {/* Cuadrícula compacta de miniaturas cuadradas */}
@@ -342,7 +342,7 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
                     <div
                       key={figure.id}
                       onClick={() => onSelectFigure(figure.id)}
-                      className="group aspect-square bg-zinc-900 border border-zinc-800/90 rounded-md overflow-hidden relative cursor-pointer hover:border-amber-500/80 transition-all select-none shadow-sm"
+                      className="group aspect-square bg-slate-50 border border-slate-200 rounded-md overflow-hidden relative cursor-pointer hover:border-[#406D50] hover:shadow-md transition-all select-none"
                     >
                       <img
                         src={figure.image}
@@ -352,17 +352,17 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
                       />
 
                       {/* Tooltip / Overlay flotante en hover */}
-                      <div className="absolute inset-0 bg-black/85 p-2 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity z-20 text-left">
+                      <div className="absolute inset-0 bg-slate-950/90 p-2 flex flex-col justify-end opacity-0 group-hover:opacity-100 transition-opacity z-20 text-left">
                         <div className="space-y-0.5">
-                          <p className="text-xs font-bold text-zinc-100 line-clamp-2 leading-tight">
+                          <p className="text-xs font-bold text-white line-clamp-2 leading-tight">
                             {figure.character || figure.name}
                           </p>
-                          <p className="text-[10px] text-zinc-400 truncate font-mono">
+                          <p className="text-[10px] text-slate-300 truncate font-mono">
                             {figure.manufacturer}
                           </p>
                           <div className="flex items-center justify-between pt-1 text-[10px] font-mono">
-                            <span className="text-amber-400 font-bold">{figure.scale}</span>
-                            <span className="text-zinc-300">¥{figure.priceJPY.toLocaleString()}</span>
+                            <span className="text-[#EAF3ED] font-bold">{figure.scale}</span>
+                            <span className="text-amber-300 font-bold">¥{figure.priceJPY.toLocaleString()}</span>
                           </div>
 
                           {status && (
@@ -370,10 +370,10 @@ export const ReleaseCalendarView: React.FC<ReleaseCalendarViewProps> = ({
                               <span
                                 className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
                                   status === 'owned'
-                                    ? 'bg-emerald-500 text-black'
+                                    ? 'bg-[#406D50] text-white'
                                     : status === 'ordered'
-                                    ? 'bg-sky-500 text-black'
-                                    : 'bg-amber-500 text-black'
+                                    ? 'bg-sky-600 text-white'
+                                    : 'bg-amber-600 text-white'
                                 }`}
                               >
                                 {status.toUpperCase()}

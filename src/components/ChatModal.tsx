@@ -151,26 +151,26 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#121216] border border-zinc-800 rounded-2xl max-w-lg w-full flex flex-col h-[580px] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full flex flex-col h-[580px] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="p-3.5 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60">
+        <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-3">
             <img
               src={listing.sellerAvatar}
               alt={listing.sellerName}
-              className="w-9 h-9 rounded-full object-cover border border-amber-500/40"
+              className="w-9 h-9 rounded-full object-cover border border-slate-200"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-zinc-100 block">
+                <span className="text-xs font-bold text-slate-900 block">
                   {listing.sellerName}
                 </span>
-                <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> Verificado
+                <span className="text-[10px] text-[#2D5A3E] font-mono flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 text-[#406D50]" /> Verificado
                 </span>
               </div>
-              <span className="text-[10px] text-zinc-400 font-mono block">
+              <span className="text-[10px] text-slate-500 font-mono block">
                 Reputación: {listing.sellerReputation.positive} Positivas (100%)
               </span>
             </div>
@@ -178,43 +178,43 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
 
           <button
             onClick={onClose}
-            className="text-zinc-500 hover:text-zinc-300 text-lg leading-none cursor-pointer p-1"
+            className="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer p-1"
           >
             ✕
           </button>
         </div>
 
         {/* Listing Bar */}
-        <div className="px-4 py-2.5 bg-zinc-900/70 border-b border-zinc-800 flex items-center justify-between text-xs">
+        <div className="px-4 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 truncate">
-            <ShoppingBag className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-            <span className="text-zinc-200 truncate font-semibold">
+            <ShoppingBag className="w-3.5 h-3.5 text-[#406D50] flex-shrink-0" />
+            <span className="text-slate-800 truncate font-semibold">
               {listing.character} — {listing.figureName}
             </span>
           </div>
           <div className="text-right flex-shrink-0 ml-2">
-            <span className="font-mono font-bold text-amber-400 block text-xs">
+            <span className="font-mono font-bold text-[#D97706] block text-xs">
               ¥{listing.priceJPY.toLocaleString()}
             </span>
-            <span className="font-mono text-[10px] text-zinc-400 block">
+            <span className="font-mono text-[10px] text-slate-400 block">
               ${listing.priceUSD} USD
             </span>
           </div>
         </div>
 
         {/* C2C Transaction Banner (RF-31, RF-32: Flujo en Dos Pasos) */}
-        <div className="px-4 py-2.5 bg-gradient-to-r from-amber-500/10 via-zinc-900/80 to-amber-500/10 border-b border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div className="px-4 py-2.5 bg-[#EAF3ED]/60 border-b border-[#406D50]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <Sparkles className="w-4 h-4 text-[#406D50] flex-shrink-0" />
             <div className="min-w-0">
-              <span className="font-bold text-zinc-100 block truncate text-[11px]">
+              <span className="font-bold text-slate-900 block truncate text-[11px]">
                 {transactionStatus === 'sold'
-                  ? 'Trato Cerrado • Artículo Vendido'
+                  ? 'Trato Cerrado • Artículo Vendido ✓'
                   : transactionStatus === 'pending_confirmation'
                   ? 'Paso 2: Pendiente de Confirmación del Vendedor'
                   : 'Paso 1: Solicitud de Compra C2C'}
               </span>
-              <span className="text-[10px] text-zinc-400 font-mono block truncate">
+              <span className="text-[10px] text-slate-600 font-mono block truncate">
                 {transactionStatus === 'sold'
                   ? (hasRated ? '✓ Calificación y reputación positiva registradas' : 'Venta concretada (+50 PTS comprador / +150 PTS vendedor)')
                   : transactionStatus === 'pending_confirmation'
@@ -229,7 +229,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
               <button
                 type="button"
                 onClick={handleRequestPurchase}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-colors shadow-md shadow-amber-500/20 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-bold text-xs transition-all shadow-xs cursor-pointer"
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
                 <span>Solicitar Compra</span>
@@ -238,26 +238,26 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
 
             {transactionStatus === 'pending_confirmation' && (
               <div className="flex items-center gap-2">
-                <span className="px-2 py-1 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-semibold border border-amber-500/30">
+                <span className="px-2 py-1 rounded bg-amber-50 text-amber-700 font-mono text-[10px] font-semibold border border-amber-200">
                   ⏳ En espera de vendedor
                 </span>
                 {(isMine || simulatedAsSeller) ? (
                   <button
                     type="button"
                     onClick={handleAcceptSale}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs transition-colors shadow-md shadow-emerald-500/20 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Aceptar Venta</span>
+                    <span>Aceptar Venta / Confirmar Trato</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setSimulatedAsSeller(true)}
-                    className="text-[10px] text-amber-400 underline font-mono cursor-pointer hover:text-amber-300"
-                    title="Simular perspectiva de vendedor para pruebas"
+                    className="text-[10px] text-[#406D50] underline font-mono cursor-pointer hover:text-[#345941]"
+                    title="Simular perspectiva de vendedor para confirmar venta"
                   >
-                    [Aceptar Venta (Demo)]
+                    [Aceptar Venta / Confirmar Trato]
                   </button>
                 )}
               </div>
@@ -265,17 +265,17 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
 
             {transactionStatus === 'sold' && (
               <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/30">
-                  <ThumbsUp className="w-3 h-3" />
+                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-mono text-[10px] font-bold border border-emerald-200">
+                  <ThumbsUp className="w-3 h-3 text-emerald-600" />
                   Vendido ✓
                 </span>
                 {!hasRated && !isMine && (
                   <button
                     type="button"
                     onClick={handleRateSeller}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-bold text-[10px] shadow-xs cursor-pointer"
                   >
-                    <span>Calificar Vendedor</span>
+                    ★ Calificar Vendedor
                   </button>
                 )}
               </div>
@@ -284,37 +284,37 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
         </div>
 
         {/* Quick Question Chips */}
-        <div className="px-4 py-1.5 bg-[#0e0e12] border-b border-zinc-800/60 flex items-center gap-1.5 overflow-x-auto text-[10px]">
-          <span className="text-zinc-500 font-mono flex-shrink-0">Rápido:</span>
+        <div className="px-4 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[10px]">
+          <span className="text-slate-400 font-mono flex-shrink-0">Rápido:</span>
           <button
             type="button"
             onClick={() => handleQuickQuestion('¿El producto sigue disponible para entrega inmediata?')}
-            className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex-shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0 transition-colors shadow-2xs"
           >
             ¿Disponible?
           </button>
           <button
             type="button"
             onClick={() => handleQuickQuestion('¿La caja incluye todos los accesorios y blister sellado?')}
-            className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex-shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0 transition-colors shadow-2xs"
           >
             ¿Accesorios completos?
           </button>
           <button
             type="button"
             onClick={() => handleQuickQuestion('¿Haces envíos asegurados por DHL o EMS?')}
-            className="px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 flex-shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0 transition-colors shadow-2xs"
           >
             ¿Envío DHL/EMS?
           </button>
         </div>
 
         {/* Messages Body */}
-        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#0a0a0c]/40">
+        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#F8FAFC]">
           {messages.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500 text-xs">
+            <div className="py-12 text-center text-slate-400 text-xs">
               <p>Inicia la conversación para consultar detalles de envío o medios de pago.</p>
-              <p className="text-[11px] text-zinc-600 mt-1">
+              <p className="text-[11px] text-slate-500 mt-1">
                 Canal cifrado y protegido por CollectorHub.
               </p>
             </div>
@@ -327,12 +327,12 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
                 return (
                   <div
                     key={msg.id}
-                    className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center my-2"
+                    className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-center my-2 shadow-xs"
                   >
-                    <p className="text-xs text-amber-300 font-medium leading-relaxed">
+                    <p className="text-xs text-amber-800 font-medium leading-relaxed">
                       {msg.message}
                     </p>
-                    <span className="text-[9px] text-amber-400/60 font-mono mt-1 block">
+                    <span className="text-[9px] text-amber-600 font-mono mt-1 block">
                       {msg.timestamp}
                     </span>
                   </div>
@@ -349,13 +349,13 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
                   <div
                     className={`max-w-[80%] p-3 rounded-2xl text-xs leading-relaxed ${
                       isUserSender
-                        ? 'bg-amber-500 text-black font-medium rounded-tr-none shadow-sm shadow-amber-500/20'
-                        : 'bg-zinc-800/90 text-zinc-200 rounded-tl-none border border-zinc-700/50'
+                        ? 'bg-[#406D50] text-white font-medium rounded-tr-none shadow-xs'
+                        : 'bg-white text-slate-800 rounded-tl-none border border-slate-200 shadow-xs'
                     }`}
                   >
                     <p>{msg.message}</p>
                   </div>
-                  <span className="text-[10px] text-zinc-500 font-mono mt-0.5 px-1">
+                  <span className="text-[10px] text-slate-400 font-mono mt-0.5 px-1">
                     {msg.senderName} • {msg.timestamp}
                   </span>
                 </div>
@@ -367,18 +367,18 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
         {/* Input Footer */}
         <form
           onSubmit={handleSend}
-          className="p-3 border-t border-zinc-800 flex items-center gap-2 bg-[#121216]"
+          className="p-3 border-t border-slate-200 flex items-center gap-2 bg-white"
         >
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Escribe un mensaje al vendedor..."
-            className="flex-1 py-2 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+            className="flex-1 py-2 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#406D50]"
           />
           <button
             type="submit"
-            className="p-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black transition-colors cursor-pointer"
+            className="p-2.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white transition-all shadow-xs cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>

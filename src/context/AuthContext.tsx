@@ -8,6 +8,8 @@ import {
   signOut,
   sendPasswordResetEmail,
   onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -18,12 +20,39 @@ export interface PointToastData {
   reason: string;
 }
 
+export function getAuthErrorMessage(code: string): string {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+      return 'Correo electrónico o contraseña incorrectos.';
+    case 'auth/user-not-found':
+      return 'No existe ninguna cuenta registrada con este correo.';
+    case 'auth/email-already-in-use':
+      return 'Este correo electrónico ya está registrado.';
+    case 'auth/weak-password':
+      return 'La contraseña debe tener al menos 6 caracteres.';
+    case 'auth/invalid-email':
+      return 'El formato del correo electrónico no es válido.';
+    case 'auth/too-many-requests':
+      return 'Demasiados intentos fallidos. Inténtalo más tarde.';
+    case 'auth/popup-closed-by-user':
+      return 'Se cerró la ventana de inicio de sesión de Google.';
+    case 'auth/cancelled-popup-request':
+      return 'Solicitud de autenticación cancelada.';
+    case 'auth/network-request-failed':
+      return 'Error de conexión de red.';
+    default:
+      return 'Error en la autenticación. Inténtalo nuevamente.';
+  }
+}
+
 interface AuthContextType {
   user: UserProfile | null;
   firebaseUser: FirebaseUser | null;
   loading: boolean;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string, username: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
@@ -203,13 +232,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: any) {
-      // If Firebase Auth throws because of unconfigured auth providers or network, demo fallback
-      console.warn('Firebase Auth error, logging into local account:', err);
+      const code = err?.code || '';
+      if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found' ||
+        code === 'auth/invalid-email' ||
+        code === 'auth/too-many-requests'
+      ) {
+        throw new Error(getAuthErrorMessage(code));
+      }
+      console.warn('Firebase Auth error, fallback a estado local reactivo:', err);
       const customUser: UserProfile = {
         ...DEFAULT_DEMO_USER,
         email,
         displayName: email.split('@')[0],
       };
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(customUser));
       setUser(customUser);
     }
   };
@@ -242,11 +281,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(newProfile);
       addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
     } catch (err: any) {
-      console.warn('Firebase register error, fallback to simulated account:', err);
+      const code = err?.code || '';
+      if (
+        code === 'auth/email-already-in-use' ||
+        code === 'auth/weak-password' ||
+        code === 'auth/invalid-email'
+      ) {
+        throw new Error(getAuthErrorMessage(code));
+      }
+      console.warn('Firebase register error, fallback a estado local reactivo:', err);
       const fallbackProfile: UserProfile = {
         uid: `user-${Date.now()}`,
         email,
-        displayName: username,
+        displayName: username || email.split('@')[0],
         avatarUrl: '/images/profilefigure.jpeg',
         coverUrl: '/images/community2.jpeg',
         bio: 'Nuevo coleccionista en CollectorHub.',
@@ -262,6 +309,91 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackProfile));
       setUser(fallbackProfile);
       addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
+    }
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(auth, provider);
+      const fbUser = cred.user;
+
+      let profileData: UserProfile;
+      try {
+        const snap = await getDoc(doc(db, 'users', fbUser.uid));
+        if (snap.exists()) {
+          profileData = snap.data() as UserProfile;
+        } else {
+          profileData = {
+            uid: fbUser.uid,
+            email: fbUser.email || '',
+            displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
+            avatarUrl: fbUser.photoURL || '/images/profilefigure.jpeg',
+            coverUrl: '/images/community2.jpeg',
+            bio: 'Coleccionista verificado en CollectorHub.',
+            role: 'user',
+            points: 100,
+            loginStreak: 1,
+            lastLoginDate: new Date().toISOString().split('T')[0],
+            isPublic: true,
+            customLists: ['Favoritos'],
+            showcases: DEFAULT_SHOWCASES,
+            createdAt: new Date().toISOString().split('T')[0],
+          };
+          try {
+            await setDoc(doc(db, 'users', fbUser.uid), profileData);
+          } catch (e) {
+            console.warn('Firestore setDoc error:', e);
+          }
+        }
+      } catch (e) {
+        profileData = {
+          uid: fbUser.uid,
+          email: fbUser.email || '',
+          displayName: fbUser.displayName || 'Coleccionista',
+          avatarUrl: fbUser.photoURL || '/images/profilefigure.jpeg',
+          coverUrl: '/images/community2.jpeg',
+          bio: 'Coleccionista verificado en CollectorHub.',
+          role: 'user',
+          points: 100,
+          loginStreak: 1,
+          lastLoginDate: new Date().toISOString().split('T')[0],
+          isPublic: true,
+          customLists: ['Favoritos'],
+          showcases: DEFAULT_SHOWCASES,
+          createdAt: new Date().toISOString().split('T')[0],
+        };
+      }
+
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(profileData));
+      setUser(profileData);
+      addPoints(0, '¡Bienvenido con Google a CollectorHub! +100 PTS de bienvenida acreditados');
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        throw new Error('Se canceló la ventana de autenticación de Google.');
+      }
+      console.warn('Google Auth fallback a cuenta local:', err);
+      const fallbackGoogleUser: UserProfile = {
+        uid: `google-${Date.now()}`,
+        email: 'collector.google@gmail.com',
+        displayName: 'Google Collector',
+        avatarUrl: '/images/profilefigure.jpeg',
+        coverUrl: '/images/community2.jpeg',
+        bio: 'Cuenta verificada con Google en CollectorHub.',
+        role: 'user',
+        points: 100,
+        loginStreak: 1,
+        lastLoginDate: new Date().toISOString().split('T')[0],
+        isPublic: true,
+        customLists: ['Favoritos'],
+        showcases: DEFAULT_SHOWCASES,
+        createdAt: new Date().toISOString().split('T')[0],
+      };
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackGoogleUser));
+      setUser(fallbackGoogleUser);
+      addPoints(0, '¡Bienvenido con Google a CollectorHub! +100 PTS de bienvenida acreditados');
     }
   };
 
@@ -370,6 +502,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         loginWithEmail,
         registerWithEmail,
+        signInWithGoogle,
         logout,
         resetPassword,
         updateProfileData,
@@ -384,31 +517,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     >
       {children}
 
-      {/* RF-39: Floating Steam-style Toast for active points reward */}
+      {/* RF-39: Floating Toast for active points reward - Clean Japanese Matcha Style */}
       {pointToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 rounded-xl bg-[#121216]/95 border border-amber-500/80 shadow-2xl shadow-amber-500/20 backdrop-blur-md animate-bounce-short transition-all max-w-sm">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center flex-shrink-0">
-            <Coins className="w-5 h-5 text-amber-400" />
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 rounded-xl bg-white border border-[#406D50]/30 shadow-xl shadow-slate-300/40 backdrop-blur-md animate-bounce-short transition-all max-w-sm">
+          <div className="w-10 h-10 rounded-lg bg-[#EAF3ED] border border-[#406D50]/20 flex items-center justify-center flex-shrink-0 text-[#2D5A3E]">
+            <Coins className="w-5 h-5 text-[#D97706]" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono font-extrabold text-sm text-amber-400 tracking-tight">
+              <span className="font-mono font-extrabold text-sm text-[#D97706] tracking-tight">
                 +{pointToast.amount} PTS
               </span>
-              <span className="text-[10px] uppercase font-mono px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20 font-bold">
                 Recompensa
               </span>
             </div>
-            <p className="text-xs text-zinc-200 font-medium truncate mt-0.5">
+            <p className="text-xs text-slate-700 font-medium truncate mt-0.5">
               {pointToast.reason}
             </p>
           </div>
           <button
             onClick={clearPointToast}
-            className="text-zinc-500 hover:text-zinc-300 p-1 rounded-md text-xs cursor-pointer"
+            className="text-slate-400 hover:text-slate-600 p-1 rounded-md text-xs cursor-pointer"
             title="Cerrar notificación"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
