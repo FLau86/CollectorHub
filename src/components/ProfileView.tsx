@@ -78,8 +78,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
     const assigned = featuredShowcase?.slots.find((s) => s.slotIndex === slotIdx);
-    const figure = assigned ? figures.find((f) => f.id === assigned.itemId) : null;
-    return { slotIdx, figure };
+    const figure =
+      assigned && assigned.itemType === 'figure'
+        ? figures.find((f) => f.id === assigned.itemId)
+        : null;
+    return { slotIdx, assigned, figure };
   });
 
   return (
@@ -183,7 +186,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               {/* 4 Interactive square slots */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {grailSlots.map(({ slotIdx, figure }) => {
+                {grailSlots.map(({ slotIdx, assigned, figure }) => {
                   if (figure) {
                     return (
                       <div
@@ -222,6 +225,50 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                           </div>
                           <span className="text-xs font-mono font-bold text-amber-400">
                             ¥{figure.priceJPY.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (assigned?.itemType === 'custom' && assigned.customImage) {
+                    return (
+                      <div
+                        key={slotIdx}
+                        onClick={onOpenEditProfile}
+                        className="group relative aspect-square rounded-lg overflow-hidden bg-gradient-to-b from-[#181822] to-black border border-zinc-700/80 hover:border-amber-500/80 transition-all cursor-pointer shadow-md"
+                      >
+                        <img
+                          src={assigned.customImage}
+                          alt={assigned.customTitle || 'Exhibición Personalizada'}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+
+                        {/* Pedestal label */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-1.5 text-center">
+                          <p className="text-[11px] font-bold text-zinc-100 truncate group-hover:text-amber-400">
+                            {assigned.customTitle || 'Coleccionable'}
+                          </p>
+                          <p className="text-[9px] font-mono text-zinc-400 truncate">
+                            {assigned.customSubtitle || 'Foto Personal'}
+                          </p>
+                        </div>
+
+                        {/* Hover Overlay */}
+                        <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-between text-left">
+                          <div>
+                            <span className="text-[9px] uppercase font-mono px-1 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                              Personalizada
+                            </span>
+                            <p className="text-xs font-bold text-zinc-100 line-clamp-2 mt-1 leading-snug">
+                              {assigned.customTitle || 'Exhibición Personal'}
+                            </p>
+                            <p className="text-[10px] text-zinc-400 mt-0.5 truncate">
+                              {assigned.customSubtitle || 'Foto subida por usuario'}
+                            </p>
+                          </div>
+                          <span className="text-[10px] font-mono text-amber-400">
+                            Editar en vitrina →
                           </span>
                         </div>
                       </div>

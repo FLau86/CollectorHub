@@ -58,6 +58,7 @@ interface CollectionContextType {
   toggleHelpfulReview: (reviewId: string) => void;
   // Community Photos
   addUserPhoto: (figureId: string, figureName: string, photoUrl: string, caption: string) => void;
+  deleteUserPhoto: (photoId: string) => void;
   toggleLikePhoto: (photoId: string) => void;
   // Notifications
   markAlertAsRead: (alertId: string) => void;
@@ -72,7 +73,17 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // 1. Figures
   const [figures, setFigures] = useState<Figure[]>(() => {
     const saved = localStorage.getItem('collectorhub_figures') || localStorage.getItem('nipponvault_figures');
-    return saved ? JSON.parse(saved) : INITIAL_FIGURES;
+    if (saved) {
+      try {
+        const parsed: Figure[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map((f) => f.id));
+        const missing = INITIAL_FIGURES.filter((f) => !existingIds.has(f.id));
+        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return INITIAL_FIGURES;
   });
 
   // 2. Collection Items (Owned, Ordered, Wished)
@@ -148,7 +159,17 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // 5. User Photos
   const [userPhotos, setUserPhotos] = useState<UserPhoto[]>(() => {
     const saved = localStorage.getItem('collectorhub_user_photos') || localStorage.getItem('nipponvault_user_photos');
-    return saved ? JSON.parse(saved) : INITIAL_USER_PHOTOS;
+    if (saved) {
+      try {
+        const parsed: UserPhoto[] = JSON.parse(saved);
+        const existingIds = new Set(parsed.map((p) => p.id));
+        const missing = INITIAL_USER_PHOTOS.filter((p) => !existingIds.has(p.id));
+        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return INITIAL_USER_PHOTOS;
   });
 
   // 6. Chats
@@ -517,6 +538,10 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     addPoints(100, 'Compartir fotografía propia de figura');
   };
 
+  const deleteUserPhoto = (photoId: string) => {
+    setUserPhotos((prev) => prev.filter((p) => p.id !== photoId));
+  };
+
   const toggleLikePhoto = (photoId: string) => {
     if (!user) return;
     setUserPhotos((prev) =>
@@ -575,6 +600,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         deleteReview,
         toggleHelpfulReview,
         addUserPhoto,
+        deleteUserPhoto,
         toggleLikePhoto,
         markAlertAsRead,
         clearAllAlerts,

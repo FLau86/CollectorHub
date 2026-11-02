@@ -59,57 +59,33 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     'Como Nuevo (Abierto para inspección)'
   );
   const [boxConditionInput, setBoxConditionInput] = useState<BoxCondition>('Impecable');
-  const [realPhotosInput, setRealPhotosInput] = useState<string>('');
+  const [realPhotos, setRealPhotos] = useState<string[]>([]);
   const [descriptionInput, setDescriptionInput] = useState<string>('');
-  const [sellerNotesInput, setSellerNotesInput] = useState<string>('');
-  const [isGeneratingAI, setIsGeneratingAI] = useState<boolean>(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
-  // Reputation Modal state
+  // Reputation Modal state (RF-32)
   const [showReputationModal, setShowReputationModal] = useState<boolean>(false);
   const [targetListingForRep, setTargetListingForRep] = useState<MarketplaceListing | null>(null);
   const [repType, setRepType] = useState<'positive' | 'neutral' | 'negative'>('positive');
   const [repComment, setRepComment] = useState<string>('');
 
-  // AI Description Generator handler
-  const handleGenerateAIDescription = async () => {
-    const fig = figures.find((f) => f.id === selectedFigureId);
-    if (!fig) return;
+  // Handle local file upload via FileReader (RF-27)
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    setIsGeneratingAI(true);
-    setAiError(null);
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') {
+          setRealPhotos((prev) => [...prev, reader.result as string]);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
 
-    try {
-      const response = await fetch('/api/gemini/generate-description', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          figureName: fig.name,
-          character: fig.character,
-          franchise: fig.franchise,
-          manufacturer: fig.manufacturer,
-          scale: fig.scale,
-          itemCondition: itemConditionInput,
-          boxCondition: boxConditionInput,
-          customNotes: sellerNotesInput,
-          priceJPY: priceJPYInput,
-        }),
-      });
-
-      const data = await response.json();
-      if (data.description) {
-        setDescriptionInput(data.description);
-      } else if (data.error) {
-        setAiError(data.error);
-      }
-    } catch (err: any) {
-      console.error('Error invoking Gemini endpoint:', err);
-      setAiError('No se pudo conectar con el asistente de Gemini.');
-    } finally {
-      setIsGeneratingAI(false);
-    }
+  const handleRemovePhoto = (index: number) => {
+    setRealPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
   // Submit Listing
@@ -119,11 +95,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
     const fig = figures.find((f) => f.id === selectedFigureId);
     if (!fig) return;
-
-    const photosList = realPhotosInput
-      .split('\n')
-      .map((p) => p.trim())
-      .filter(Boolean);
 
     createListing({
       figureId: fig.id,
@@ -142,15 +113,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       description:
         descriptionInput ||
         `Figura en ${itemConditionInput}. Empaque en ${boxConditionInput}.`,
-      realPhotos: photosList.length > 0 ? photosList : [fig.image],
+      realPhotos: realPhotos.length > 0 ? realPhotos : [fig.image],
       status: 'active',
       location: 'Envíos asegurados',
     });
 
     setShowCreateModal(false);
     setDescriptionInput('');
-    setRealPhotosInput('');
-    setSellerNotesInput('');
+    setRealPhotos([]);
   };
 
   // Handle reputation submission (RF-32)
@@ -500,62 +470,46 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 </div>
               </div>
 
-              {/* Real Photos URLs */}
+              {/* Carga Local de Fotos Reales (RF-27) */}
               <div>
                 <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-                  URLs de Fotos Reales (una por línea)
+                  Fotos Reales del Artículo (Carga local / archivo)
                 </label>
-                <textarea
-                  rows={2}
-                  placeholder="https://... (URLs de fotos directas de la figura y caja)"
-                  value={realPhotosInput}
-                  onChange={(e) => setRealPhotosInput(e.target.value)}
-                  className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 font-mono text-[11px] focus:outline-none focus:border-amber-500"
-                />
-              </div>
-
-              {/* Seller Notes for Gemini */}
-              <div>
-                <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-                  Notas específicas del vendedor (opcional para IA)
+                <label className="flex flex-col items-center justify-center p-3.5 border border-dashed border-zinc-700 hover:border-amber-500 rounded-lg bg-zinc-900/60 cursor-pointer transition-colors">
+                  <ImageIcon className="w-5 h-5 text-zinc-500 mb-1" />
+                  <span className="text-xs text-zinc-300 font-medium">Seleccionar fotos desde tu dispositivo</span>
+                  <span className="text-[10px] text-zinc-500 font-mono">PNG, JPG, WEBP (conversión local Base64)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
                 </label>
-                <input
-                  type="text"
-                  placeholder="ej: vitrina sellada, no mascotas, sticker Toei dorado, shipper box original..."
-                  value={sellerNotesInput}
-                  onChange={(e) => setSellerNotesInput(e.target.value)}
-                  className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500"
-                />
+                {/* Thumbnails preview */}
+                {realPhotos.length > 0 && (
+                  <div className="flex items-center gap-2 mt-2 overflow-x-auto pb-1">
+                    {realPhotos.map((photo, idx) => (
+                      <div
+                        key={idx}
+                        className="relative w-14 h-14 rounded-md overflow-hidden bg-zinc-900 border border-zinc-700 flex-shrink-0 group"
+                      >
+                        <img src={photo} alt={`Foto ${idx}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePhoto(idx)}
+                          className="absolute inset-0 bg-black/70 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-red-400"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* GEMINI AI ASSISTANCE BUTTON */}
-              <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Asistente Inteligente Gemini
-                  </span>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Genera una descripción transparente y persuasiva con sellos de autenticidad y seguridad de embalaje.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleGenerateAIDescription}
-                  disabled={isGeneratingAI}
-                  className="px-3.5 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 flex-shrink-0 disabled:opacity-50"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {isGeneratingAI ? 'Generando...' : 'Redactar descripción con Gemini'}
-                </button>
-              </div>
-
-              {aiError && (
-                <p className="text-xs text-red-400 font-mono">{aiError}</p>
-              )}
-
-              {/* Description TextArea */}
+              {/* Description TextArea (Manual RF-26 & RF-28) */}
               <div>
                 <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
                   Descripción del Anuncio
@@ -564,7 +518,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   rows={4}
                   value={descriptionInput}
                   onChange={(e) => setDescriptionInput(e.target.value)}
-                  placeholder="Escribe la descripción o pulsa el botón de Gemini para redactarla automáticamente..."
+                  placeholder="Describe detalladamente el estado de la figura, empaque/caja, accesorios incluidos y condiciones de envío..."
                   className="w-full p-2.5 rounded bg-zinc-900 border border-zinc-700 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
                   required
                 />

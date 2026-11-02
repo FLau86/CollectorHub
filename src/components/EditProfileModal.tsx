@@ -239,9 +239,15 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                           const assigned = showcase.slots.find(
                             (s) => s.slotIndex === slotIdx
                           );
-                          const fig = assigned
-                            ? figures.find((f) => f.id === assigned.itemId)
-                            : null;
+                          const fig =
+                            assigned && assigned.itemType === 'figure'
+                              ? figures.find((f) => f.id === assigned.itemId)
+                              : null;
+                          const isCustom =
+                            assigned?.itemType === 'custom' && assigned.customImage;
+
+                          const displayImg = fig ? fig.image : isCustom ? assigned.customImage : null;
+                          const displayTitle = fig ? fig.character : isCustom ? (assigned.customTitle || 'Personalizada') : '';
 
                           return (
                             <div
@@ -249,16 +255,16 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                               onClick={() => handleOpenSlotPicker(showcase.id, slotIdx)}
                               className="group relative aspect-square rounded-lg border border-dashed border-zinc-700 hover:border-amber-500/80 bg-zinc-900/60 p-1 flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden"
                             >
-                              {fig ? (
+                              {displayImg ? (
                                 <>
                                   <img
-                                    src={fig.image}
-                                    alt={fig.name}
+                                    src={displayImg}
+                                    alt={displayTitle}
                                     className="w-full h-full object-cover rounded"
                                   />
                                   <div className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-1 text-center">
                                     <span className="text-[10px] font-bold text-amber-400 line-clamp-1">
-                                      {fig.character}
+                                      {displayTitle}
                                     </span>
                                     <span className="text-[9px] text-zinc-300 font-mono">
                                       Cambiar
@@ -323,29 +329,116 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-                  URL de Avatar
+            {/* Local file inputs for Avatar and Cover */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <label className="block text-zinc-400 font-mono uppercase text-[10px]">
+                  Foto de Avatar (Subida de archivo local)
                 </label>
-                <input
-                  type="url"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  className="w-full p-2.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 font-mono text-[11px]"
-                />
+                <div className="flex items-center gap-3">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt="Avatar Preview"
+                      className="w-12 h-12 rounded-lg object-cover border border-amber-500/80 bg-zinc-950 flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-zinc-950 border border-dashed border-zinc-700 flex items-center justify-center text-zinc-600 flex-shrink-0">
+                      <ImageIcon className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="avatar-file-input"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            if (typeof event.target?.result === 'string') {
+                              setAvatarUrl(event.target.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="avatar-file-input"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-medium text-[11px] transition-colors"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                      {avatarUrl ? 'Cambiar archivo' : 'Elegir imagen local'}
+                    </label>
+                    {avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setAvatarUrl('')}
+                        className="ml-2 text-[10px] text-red-400 hover:underline"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-                  URL de Portada de Fondo
+              <div className="p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <label className="block text-zinc-400 font-mono uppercase text-[10px]">
+                  Portada de Fondo (Subida de archivo local)
                 </label>
-                <input
-                  type="url"
-                  value={coverUrl}
-                  onChange={(e) => setCoverUrl(e.target.value)}
-                  className="w-full p-2.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 font-mono text-[11px]"
-                />
+                <div className="flex items-center gap-3">
+                  {coverUrl ? (
+                    <img
+                      src={coverUrl}
+                      alt="Cover Preview"
+                      className="w-16 h-12 rounded-lg object-cover border border-zinc-700 bg-zinc-950 flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-12 rounded-lg bg-zinc-950 border border-dashed border-zinc-700 flex items-center justify-center text-zinc-600 flex-shrink-0">
+                      <ImageIcon className="w-5 h-5" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="cover-file-input"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            if (typeof event.target?.result === 'string') {
+                              setCoverUrl(event.target.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="cover-file-input"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-medium text-[11px] transition-colors"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                      {coverUrl ? 'Cambiar archivo' : 'Elegir imagen local'}
+                    </label>
+                    {coverUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setCoverUrl('')}
+                        className="ml-2 text-[10px] text-red-400 hover:underline"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -393,57 +486,249 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
         )}
       </div>
 
-      {/* POPUP SELECTOR FOR FIGURE SLOT ASSIGNMENT */}
+      {/* POPUP SELECTOR FOR FIGURE / CUSTOM PHOTO SLOT ASSIGNMENT (RF-40 & RF-41) */}
       {showItemPicker && (
-        <div className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#121216] border border-zinc-800 rounded-xl max-w-xl w-full p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-              <h4 className="text-sm font-bold text-zinc-100">
-                Selecciona la figura para la Ranura {(targetSlotIndex ?? 0) + 1}
-              </h4>
-              <button
-                onClick={() => setShowItemPicker(false)}
-                className="text-zinc-500 hover:text-zinc-300"
+        <SlotAssignmentModal
+          slotIndex={(targetSlotIndex ?? 0)}
+          availableFigures={availableFigures}
+          onAssignFigure={(figId) => handleAssignItem(figId)}
+          onAssignCustom={(customImage, customTitle, customSubtitle) => {
+            if (!selectedShowcaseId || targetSlotIndex === null) return;
+            const showcase = user.showcases.find((s) => s.id === selectedShowcaseId);
+            if (!showcase) return;
+            const currentSlots = [...showcase.slots];
+            const existingIndex = currentSlots.findIndex(
+              (s) => s.slotIndex === targetSlotIndex
+            );
+            const newSlot: ShowcaseSlot = {
+              slotIndex: targetSlotIndex,
+              itemType: 'custom',
+              customImage,
+              customTitle,
+              customSubtitle,
+            };
+            if (existingIndex >= 0) {
+              currentSlots[existingIndex] = newSlot;
+            } else {
+              currentSlots.push(newSlot);
+            }
+            updateShowcaseSlots(selectedShowcaseId, currentSlots);
+            setShowItemPicker(false);
+          }}
+          onClose={() => setShowItemPicker(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+interface SlotAssignmentModalProps {
+  slotIndex: number;
+  availableFigures: Figure[];
+  onAssignFigure: (figureId: string) => void;
+  onAssignCustom: (customImage: string, customTitle: string, customSubtitle?: string) => void;
+  onClose: () => void;
+}
+
+const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
+  slotIndex,
+  availableFigures,
+  onAssignFigure,
+  onAssignCustom,
+  onClose,
+}) => {
+  const [pickerTab, setPickerTab] = useState<'catalog' | 'custom'>('catalog');
+  const [customImage, setCustomImage] = useState<string>('');
+  const [customTitle, setCustomTitle] = useState<string>('');
+  const [customSubtitle, setCustomSubtitle] = useState<string>('');
+
+  const handleCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customImage) {
+      alert('Por favor selecciona una foto local.');
+      return;
+    }
+    onAssignCustom(
+      customImage,
+      customTitle.trim() || 'Coleccionable Personalizado',
+      customSubtitle.trim() || undefined
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#121216] border border-zinc-800 rounded-xl max-w-xl w-full p-5 space-y-4 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <div>
+            <h4 className="text-sm font-bold text-zinc-100">
+              Personalizar Ranura {slotIndex + 1}
+            </h4>
+            <p className="text-[11px] text-zinc-400">
+              Asigna una figura del catálogo o sube tu propia foto con título personalizado
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-zinc-500 hover:text-zinc-300"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* Tab switcher */}
+        <div className="flex items-center gap-2 border-b border-zinc-800 pb-2">
+          <button
+            type="button"
+            onClick={() => setPickerTab('catalog')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              pickerTab === 'catalog'
+                ? 'bg-amber-500 text-black'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            Elegir de Catálogo / Colección
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickerTab('custom')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              pickerTab === 'custom'
+                ? 'bg-amber-500 text-black'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            Subir Foto Propia con Título (RF-40)
+          </button>
+        </div>
+
+        {pickerTab === 'catalog' && (
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto pr-1">
+            {availableFigures.map((fig) => (
+              <div
+                key={fig.id}
+                onClick={() => onAssignFigure(fig.id)}
+                className="group aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-amber-500 cursor-pointer relative transition-all"
               >
-                ✕
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto pr-1">
-              {availableFigures.map((fig) => (
-                <div
-                  key={fig.id}
-                  onClick={() => handleAssignItem(fig.id)}
-                  className="group aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-amber-500 cursor-pointer relative transition-all"
-                >
-                  <img
-                    src={fig.image}
-                    alt={fig.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-1.5 flex flex-col justify-end">
-                    <span className="text-[10px] font-semibold text-zinc-100 truncate">
-                      {fig.character}
-                    </span>
-                    <span className="text-[9px] text-amber-400 font-mono truncate">
-                      {fig.scale}
-                    </span>
-                  </div>
+                <img
+                  src={fig.image}
+                  alt={fig.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-1.5 flex flex-col justify-end">
+                  <span className="text-[10px] font-semibold text-zinc-100 truncate">
+                    {fig.character}
+                  </span>
+                  <span className="text-[9px] text-amber-400 font-mono truncate">
+                    {fig.scale}
+                  </span>
                 </div>
-              ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {pickerTab === 'custom' && (
+          <form onSubmit={handleCustomSubmit} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                Foto Local de la Figura o Vitrina
+              </label>
+              <div className="flex items-center gap-3">
+                {customImage ? (
+                  <img
+                    src={customImage}
+                    alt="Custom preview"
+                    className="w-16 h-16 rounded-lg object-cover border border-amber-500/80 bg-zinc-900 flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-lg bg-zinc-900 border border-dashed border-zinc-700 flex items-center justify-center text-zinc-600 flex-shrink-0">
+                    <ImageIcon className="w-6 h-6" />
+                  </div>
+                )}
+                <div className="flex-1">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="custom-slot-file"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                          if (typeof event.target?.result === 'string') {
+                            setCustomImage(event.target.result);
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="custom-slot-file"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-medium text-[11px] transition-colors"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                    {customImage ? 'Cambiar archivo' : 'Elegir foto local (Base64)'}
+                  </label>
+                </div>
+              </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-zinc-800">
+            <div>
+              <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                Título / Nombre Personalizado
+              </label>
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder="ej: Mi Vitrina Detolf Principal / Grial Autografiado"
+                className="w-full p-2.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 text-xs"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
+                Subtítulo / Fabricante o Escala (Opcional)
+              </label>
+              <input
+                type="text"
+                value={customSubtitle}
+                onChange={(e) => setCustomSubtitle(e.target.value)}
+                placeholder="ej: Escala 1/7 • Edición Limitada"
+                className="w-full p-2.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 text-xs"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-zinc-800">
               <button
-                onClick={() => setShowItemPicker(false)}
+                type="button"
+                onClick={onClose}
                 className="px-4 py-1.5 rounded bg-zinc-800 text-zinc-300 text-xs hover:bg-zinc-700"
               >
-                Cerrar
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded bg-amber-500 text-black font-semibold text-xs hover:bg-amber-400 transition-colors"
+              >
+                Asignar a la Ranura
               </button>
             </div>
-          </div>
+          </form>
+        )}
+
+        <div className="flex justify-end pt-2 border-t border-zinc-800">
+          <button
+            onClick={onClose}
+            className="px-4 py-1.5 rounded bg-zinc-800 text-zinc-300 text-xs hover:bg-zinc-700"
+          >
+            Cerrar
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 };

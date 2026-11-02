@@ -12,7 +12,7 @@ import { ChatModal } from './components/ChatModal';
 import { AddFigureModal } from './components/AddFigureModal';
 import { AuthModal } from './components/AuthModal';
 import { MarketplaceListing } from './types';
-import { Shield, Sparkles, Coins, HelpCircle } from 'lucide-react';
+import { Shield, ShoppingBag, Coins, HelpCircle } from 'lucide-react';
 
 function MainAppContent() {
   const { user } = useAuth();
@@ -140,8 +140,8 @@ function MainAppContent() {
               Autenticidad Verificada
             </span>
             <span className="flex items-center gap-1.5 text-zinc-400">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              IA Gemini Integrada
+              <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
+              Mercado C2C Protegido
             </span>
             <span className="flex items-center gap-1.5 text-zinc-400">
               <Coins className="w-3.5 h-3.5 text-amber-500" />

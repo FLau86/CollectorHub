@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Sparkles, ShieldCheck } from 'lucide-react';
+import { X, Plus, ShieldCheck, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { FigureCategory } from '../types';
 import { useCollection } from '../context/CollectionContext';
 
@@ -22,10 +22,8 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
   const [janBarcode, setJanBarcode] = useState('');
   const [dimensions, setDimensions] = useState('H=240mm');
   const [material, setMaterial] = useState('PVC, ABS');
-  const [imageUrl, setImageUrl] = useState(
-    'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800'
-  );
-  const [galleryInput, setGalleryInput] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,10 +34,11 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
     const month = Number(mStr) || 1;
     const day = Number(dStr) || 1;
 
-    const gallery = galleryInput
-      .split('\n')
-      .map((u) => u.trim())
-      .filter(Boolean);
+    const finalMainImage =
+      imageUrl ||
+      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80';
+    const finalGallery =
+      galleryImages.length > 0 ? galleryImages : [finalMainImage];
 
     addFigure({
       name,
@@ -57,8 +56,8 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
       janBarcode,
       dimensions,
       material,
-      image: imageUrl,
-      gallery: gallery.length > 0 ? gallery : [imageUrl],
+      image: finalMainImage,
+      gallery: finalGallery,
     });
 
     onClose();
@@ -226,29 +225,128 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-              URL de Imagen Principal
+          {/* Main Image File Upload */}
+          <div className="p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-2">
+            <label className="block text-zinc-400 font-mono uppercase text-[10px]">
+              Foto Principal Oficial (Subida local de archivo)
             </label>
-            <input
-              type="url"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 focus:outline-none focus:border-amber-500 font-mono"
-              required
-            />
+            <div className="flex items-center gap-3">
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt="Main Figure Preview"
+                  className="w-14 h-14 rounded-lg object-cover border border-amber-500/80 bg-zinc-950 flex-shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-lg bg-zinc-950 border border-dashed border-zinc-700 flex items-center justify-center text-zinc-600 flex-shrink-0">
+                  <ImageIcon className="w-6 h-6" />
+                </div>
+              )}
+              <div className="flex-1">
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="figure-main-img-input"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = (event) => {
+                        if (typeof event.target?.result === 'string') {
+                          setImageUrl(event.target.result);
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  className="hidden"
+                />
+                <label
+                  htmlFor="figure-main-img-input"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-medium text-[11px] transition-colors"
+                >
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                  {imageUrl ? 'Cambiar foto principal' : 'Seleccionar archivo local'}
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="ml-2 text-[10px] text-red-400 hover:underline"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-zinc-400 mb-1 font-mono uppercase text-[10px]">
-              Galería Oficial (URLs adicionales, una por línea)
-            </label>
-            <textarea
-              rows={2}
-              value={galleryInput}
-              onChange={(e) => setGalleryInput(e.target.value)}
-              className="w-full p-2 rounded bg-zinc-900 border border-zinc-700 text-zinc-200 font-mono text-[11px] focus:outline-none focus:border-amber-500"
+          {/* Gallery Photos File Upload */}
+          <div className="p-3 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-zinc-400 font-mono uppercase text-[10px]">
+                Galería Adicional Oficial (Múltiples fotos locales)
+              </label>
+              <span className="text-[10px] text-zinc-500 font-mono">
+                {galleryImages.length} fotos cargadas
+              </span>
+            </div>
+
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              id="figure-gallery-img-input"
+              onChange={(e) => {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                  Array.from(files).forEach((file) => {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                      if (typeof event.target?.result === 'string') {
+                        setGalleryImages((prev) => [...prev, event.target!.result as string]);
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  });
+                }
+              }}
+              className="hidden"
             />
+
+            <label
+              htmlFor="figure-gallery-img-input"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 cursor-pointer font-medium text-[11px] transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5 text-amber-400" />
+              Añadir fotos a la galería
+            </label>
+
+            {galleryImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {galleryImages.map((img, idx) => (
+                  <div
+                    key={idx}
+                    className="relative w-12 h-12 rounded border border-zinc-700 overflow-hidden group bg-zinc-950"
+                  >
+                    <img
+                      src={img}
+                      alt={`Gallery item ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGalleryImages((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="absolute inset-0 bg-red-600/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800">

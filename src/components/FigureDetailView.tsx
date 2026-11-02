@@ -40,6 +40,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
     deleteReview,
     toggleHelpfulReview,
     addUserPhoto,
+    deleteUserPhoto,
     toggleLikePhoto,
   } = useCollection();
 
@@ -58,18 +59,32 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   const [reviewComment, setReviewComment] = useState<string>('');
   const [showReviewSuccess, setShowReviewSuccess] = useState<boolean>(false);
 
-  // Upload user photo modal states
+  // Upload user photo modal states (local file upload)
   const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
-  const [photoUrlInput, setPhotoUrlInput] = useState<string>('');
+  const [uploadedPhotoBase64, setUploadedPhotoBase64] = useState<string>('');
   const [photoCaptionInput, setPhotoCaptionInput] = useState<string>('');
 
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setUploadedPhotoBase64(reader.result as string);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Early return if figure not found
   if (!figure) {
     return (
-      <div className="py-20 text-center rounded-xl bg-[#121216] border border-zinc-800 p-8 max-w-md mx-auto">
-        <p className="text-zinc-400 text-sm">Artículo no encontrado en la base de datos.</p>
+      <div className="space-y-4 max-w-4xl mx-auto py-12 text-center text-zinc-400">
+        <p>Artículo no encontrado en el catálogo de CollectorHub.</p>
         <button
           onClick={onBack}
-          className="mt-4 px-4 py-2 rounded-lg bg-amber-500 text-black font-semibold text-xs"
+          className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-black rounded font-semibold text-xs"
         >
           Volver al Catálogo
         </button>
@@ -77,23 +92,20 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
     );
   }
 
-  // Related figures (same franchise or character)
-  const relatedFigures = figures
-    .filter(
-      (f) =>
-        f.id !== figure.id &&
-        !f.hidden &&
-        (f.franchise === figure.franchise || f.character === figure.character)
-    )
-    .slice(0, 4);
-
-  // Reviews for this figure sorted by helpfulVotes desc
+  // Filter and sort reviews and photos for this figure
   const figureReviews = reviews
     .filter((r) => r.figureId === figure.id)
     .sort((a, b) => b.helpfulVotes - a.helpfulVotes);
 
-  // Community user photos for this figure
   const figurePhotos = userPhotos.filter((p) => p.figureId === figure.id);
+
+  const relatedFigures = figures
+    .filter(
+      (f) =>
+        f.id !== figure.id &&
+        (f.franchise === figure.franchise || f.character === figure.character)
+    )
+    .slice(0, 4);
 
   // Handle Review submission
   const handleSubmitReview = (e: React.FormEvent) => {
@@ -105,17 +117,17 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
     setTimeout(() => setShowReviewSuccess(false), 3000);
   };
 
-  // Handle User Photo upload
+  // Handle User Photo upload (RF-37)
   const handleUploadPhoto = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!photoUrlInput.trim()) return;
+    if (!uploadedPhotoBase64) return;
     addUserPhoto(
       figure.id,
       figure.name,
-      photoUrlInput.trim(),
+      uploadedPhotoBase64,
       photoCaptionInput.trim() || 'Fotografía de mi colección.'
     );
-    setPhotoUrlInput('');
+    setUploadedPhotoBase64('');
     setPhotoCaptionInput('');
     setShowUploadModal(false);
   };
@@ -495,20 +507,31 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
               </button>
             </div>
 
-            {/* Modal para subir foto */}
+            {/* Modal para subir foto de experiencia (Carga local / archivo) */}
             {showUploadModal && (
-              <form onSubmit={handleUploadPhoto} className="p-3 rounded-lg bg-zinc-900 border border-amber-500/40 space-y-2 text-xs">
+              <form onSubmit={handleUploadPhoto} className="p-3.5 rounded-lg bg-zinc-900 border border-amber-500/40 space-y-3 text-xs">
                 <span className="font-semibold text-zinc-200 block">
-                  Compartir fotografía de tu figura (+100 PTS)
+                  Compartir fotografía real de tu figura (+100 PTS)
                 </span>
-                <input
-                  type="url"
-                  placeholder="URL de la imagen (https://...)"
-                  value={photoUrlInput}
-                  onChange={(e) => setPhotoUrlInput(e.target.value)}
-                  className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
-                  required
-                />
+
+                <label className="flex flex-col items-center justify-center p-3 border border-dashed border-zinc-700 hover:border-amber-500 rounded-lg bg-[#121216] cursor-pointer transition-colors">
+                  <ImageIcon className="w-5 h-5 text-zinc-500 mb-1" />
+                  <span className="text-xs text-zinc-300 font-medium">Seleccionar archivo de imagen</span>
+                  <span className="text-[10px] text-zinc-500 font-mono">PNG, JPG, WEBP (Base64)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                </label>
+
+                {uploadedPhotoBase64 && (
+                  <div className="relative w-20 h-20 rounded-md overflow-hidden bg-zinc-950 border border-amber-500/50 mx-auto">
+                    <img src={uploadedPhotoBase64} alt="Previsualización" className="w-full h-full object-cover" />
+                  </div>
+                )}
+
                 <input
                   type="text"
                   placeholder="Comentario sobre iluminación o vitrina..."
@@ -516,19 +539,24 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                   onChange={(e) => setPhotoCaptionInput(e.target.value)}
                   className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
                 />
+
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowUploadModal(false)}
+                    onClick={() => {
+                      setShowUploadModal(false);
+                      setUploadedPhotoBase64('');
+                    }}
                     className="px-2.5 py-1 rounded text-zinc-400 hover:text-white"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 rounded bg-amber-500 text-black font-semibold"
+                    disabled={!uploadedPhotoBase64}
+                    className="px-3.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black font-semibold disabled:opacity-50 transition-colors"
                   >
-                    Publicar
+                    Publicar Foto
                   </button>
                 </div>
               </form>
@@ -541,33 +569,55 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
               </p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
-                {figurePhotos.map((photo) => (
-                  <div
-                    key={photo.id}
-                    className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 shadow-sm"
-                  >
-                    <img
-                      src={photo.photoUrl}
-                      alt={photo.caption}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                    <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex flex-col justify-end text-left text-[10px] text-zinc-200">
-                      <p className="line-clamp-2 leading-tight">
-                        {photo.caption}
-                      </p>
-                      <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-400">
-                        <span className="truncate">@{photo.userName}</span>
+                {figurePhotos.map((photo) => {
+                  const isOwner = user && photo.userId === user.uid;
+
+                  return (
+                    <div
+                      key={photo.id}
+                      className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 shadow-sm"
+                    >
+                      <img
+                        src={photo.photoUrl}
+                        alt={photo.caption}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+
+                      {/* Botón discreto Trash2 solo visible si pertenece al usuario logueado (RF-37) */}
+                      {isOwner && (
                         <button
-                          onClick={() => toggleLikePhoto(photo.id)}
-                          className="flex items-center gap-0.5 text-amber-400 hover:scale-110"
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm('¿Estás seguro de que deseas eliminar esta fotografía de tu colección?')) {
+                              deleteUserPhoto(photo.id);
+                            }
+                          }}
+                          className="absolute top-1.5 right-1.5 z-30 p-1 rounded-md bg-black/85 hover:bg-red-600 text-zinc-300 hover:text-white transition-colors shadow-md border border-zinc-700"
+                          title="Eliminar mi fotografía de la comunidad"
                         >
-                          <Heart className="w-2.5 h-2.5 fill-amber-400" />
-                          <span>{photo.likes}</span>
+                          <Trash2 className="w-3 h-3" />
                         </button>
+                      )}
+
+                      <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex flex-col justify-end text-left text-[10px] text-zinc-200 pointer-events-none">
+                        <p className="line-clamp-2 leading-tight">
+                          {photo.caption}
+                        </p>
+                        <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-400 pointer-events-auto">
+                          <span className="truncate">@{photo.userName}</span>
+                          <button
+                            onClick={() => toggleLikePhoto(photo.id)}
+                            className="flex items-center gap-0.5 text-amber-400 hover:scale-110"
+                          >
+                            <Heart className="w-2.5 h-2.5 fill-amber-400" />
+                            <span>{photo.likes}</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

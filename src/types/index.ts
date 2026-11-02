@@ -107,8 +107,11 @@ export interface UserPhoto {
 
 export interface ShowcaseSlot {
   slotIndex: number;
-  itemType: 'figure' | 'photo';
-  itemId: string; // figureId or photoId
+  itemType: 'figure' | 'photo' | 'custom';
+  itemId?: string; // figureId or photoId
+  customImage?: string; // Base64 data-URL
+  customTitle?: string;
+  customSubtitle?: string;
 }
 
 export type ShowcaseType =
