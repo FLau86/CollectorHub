@@ -65,6 +65,56 @@ interface AuthContextType {
   loginAsDemoUser: (asAdmin?: boolean) => void;
 }
 
+export const DEFAULT_GENERIC_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Crect width='100' height='100' rx='20' fill='%23FAF6F0'/%3E%3Ccircle cx='50' cy='38' r='18' fill='%23A8C39F'/%3E%3Cpath d='M22 84 C22 66 34 58 50 58 C66 58 78 66 78 84' fill='%2373985B'/%3E%3C/svg%3E";
+
+export function determineUserRole(email: string | null | undefined): 'admin' | 'user' {
+  if (!email) return 'user';
+  return email.toLowerCase().trim() === 'collector@collectorhub.jp' ? 'admin' : 'user';
+}
+
+export const NEW_USER_SHOWCASES: ShowcaseConfig[] = [
+  {
+    id: 'showcase-featured',
+    type: 'featured_figures',
+    title: 'Expositor Principal de Figuras',
+    unlocked: false,
+    pointCost: 100,
+    description: 'Muestra tus piezas maestras en pedestal de honor.',
+    maxSlots: 5,
+    slots: [],
+  },
+  {
+    id: 'showcase-photos',
+    type: 'real_photos',
+    title: 'Galería de Fotografía Real',
+    unlocked: false,
+    pointCost: 350,
+    description: 'Expositor fotográfico dedicado a tus mejores tomas macro y vitrinas.',
+    maxSlots: 4,
+    slots: [],
+  },
+  {
+    id: 'showcase-favorites',
+    type: 'favorites_grid',
+    title: 'Grilla de Santo Grial / Grails',
+    unlocked: false,
+    pointCost: 500,
+    description: 'Expositor de alta densidad para tus adquisiciones más raras y exclusivas.',
+    maxSlots: 6,
+    slots: [],
+  },
+  {
+    id: 'showcase-year',
+    type: 'year_top',
+    title: 'Lanzamientos Destacados del Año',
+    unlocked: false,
+    pointCost: 650,
+    description: 'Exhibe tus figuras favoritas adquiridas durante la temporada actual.',
+    maxSlots: 4,
+    slots: [],
+  },
+];
+
 const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
   {
     id: 'showcase-featured',
@@ -119,7 +169,7 @@ const DEFAULT_DEMO_USER: UserProfile = {
   avatarUrl: '/images/profilefigure.jpeg',
   coverUrl: '/images/community2.jpeg',
   bio: 'Coleccionista de figuras escala 1/7 y 1/4 desde 2018. Enfoque en Fate Series, Evangelion y creaciones de Alter y Max Factory. Vitrinas selladas en ambiente climatizado.',
-  role: 'admin', // Demo default has admin access to explore RF-15, RF-16, RF-36
+  role: 'admin', // Strict admin role for collector@collectorhub.jp
   points: 850,
   loginStreak: 5,
   lastLoginDate: new Date().toISOString().split('T')[0],
@@ -188,27 +238,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
+        const enforcedRole = determineUserRole(fbUser.email);
         try {
           const userDoc = await getDoc(doc(db, 'users', fbUser.uid));
           if (userDoc.exists()) {
             const data = userDoc.data() as UserProfile;
-            setUser(data);
+            const syncedProfile: UserProfile = {
+              ...data,
+              role: enforcedRole,
+            };
+            setUser(syncedProfile);
           } else {
-            // New user profile
+            // New user profile (Clean initial state RF-3, RF-38)
             const newProfile: UserProfile = {
               uid: fbUser.uid,
-              email: fbUser.email || 'collector@collectorhub.jp',
+              email: fbUser.email || '',
               displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
-              avatarUrl: '/images/profilefoto2.jpeg',
-              coverUrl: '/images/community2.jpeg',
+              avatarUrl: DEFAULT_GENERIC_AVATAR,
+              coverUrl: '',
               bio: 'Nuevo coleccionista en CollectorHub.',
-              role: 'user',
-              points: 200, // Welcome points
+              role: enforcedRole,
+              points: 0,
               loginStreak: 1,
               lastLoginDate: new Date().toISOString().split('T')[0],
               isPublic: true,
               customLists: ['Favoritos'],
-              showcases: DEFAULT_SHOWCASES,
+              showcases: NEW_USER_SHOWCASES,
               createdAt: new Date().toISOString().split('T')[0],
             };
             try {
@@ -243,11 +298,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(getAuthErrorMessage(code));
       }
       console.warn('Firebase Auth error, fallback a estado local reactivo:', err);
-      const customUser: UserProfile = {
-        ...DEFAULT_DEMO_USER,
-        email,
-        displayName: email.split('@')[0],
-      };
+      const isCollector = determineUserRole(email) === 'admin';
+      const customUser: UserProfile = isCollector
+        ? DEFAULT_DEMO_USER
+        : {
+            uid: `user-${email.replace(/[^a-zA-Z0-9]/g, '') || Date.now()}`,
+            email,
+            displayName: email.split('@')[0],
+            avatarUrl: DEFAULT_GENERIC_AVATAR,
+            coverUrl: '',
+            bio: 'Coleccionista en CollectorHub.',
+            role: 'user',
+            points: 0,
+            loginStreak: 1,
+            lastLoginDate: new Date().toISOString().split('T')[0],
+            isPublic: true,
+            customLists: ['Favoritos'],
+            showcases: NEW_USER_SHOWCASES,
+            createdAt: new Date().toISOString().split('T')[0],
+          };
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(customUser));
       setUser(customUser);
     }
@@ -256,20 +325,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const registerWithEmail = async (email: string, pass: string, username: string) => {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      const enforcedRole = determineUserRole(email);
       const newProfile: UserProfile = {
         uid: cred.user.uid,
         email,
         displayName: username || email.split('@')[0],
-        avatarUrl: '/images/profilefigure.jpeg',
-        coverUrl: '/images/community2.jpeg',
+        avatarUrl: DEFAULT_GENERIC_AVATAR,
+        coverUrl: '',
         bio: 'Nuevo coleccionista en CollectorHub.',
-        role: 'user',
-        points: 100, // Saldo inicial de bienvenida (+100 PTS)
+        role: enforcedRole,
+        points: 0,
         loginStreak: 1,
         lastLoginDate: new Date().toISOString().split('T')[0],
         isPublic: true,
         customLists: ['Favoritos'],
-        showcases: DEFAULT_SHOWCASES,
+        showcases: NEW_USER_SHOWCASES,
         createdAt: new Date().toISOString().split('T')[0],
       };
       try {
@@ -279,7 +349,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(newProfile));
       setUser(newProfile);
-      addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
     } catch (err: any) {
       const code = err?.code || '';
       if (
@@ -290,25 +359,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(getAuthErrorMessage(code));
       }
       console.warn('Firebase register error, fallback a estado local reactivo:', err);
+      const enforcedRole = determineUserRole(email);
       const fallbackProfile: UserProfile = {
         uid: `user-${Date.now()}`,
         email,
         displayName: username || email.split('@')[0],
-        avatarUrl: '/images/profilefigure.jpeg',
-        coverUrl: '/images/community2.jpeg',
+        avatarUrl: DEFAULT_GENERIC_AVATAR,
+        coverUrl: '',
         bio: 'Nuevo coleccionista en CollectorHub.',
-        role: 'user',
-        points: 100, // Saldo inicial de bienvenida (+100 PTS)
+        role: enforcedRole,
+        points: 0,
         loginStreak: 1,
         lastLoginDate: new Date().toISOString().split('T')[0],
         isPublic: true,
         customLists: ['Favoritos'],
-        showcases: DEFAULT_SHOWCASES,
+        showcases: NEW_USER_SHOWCASES,
         createdAt: new Date().toISOString().split('T')[0],
       };
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackProfile));
       setUser(fallbackProfile);
-      addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
     }
   };
 
@@ -318,27 +387,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
       const fbUser = cred.user;
+      const enforcedRole = determineUserRole(fbUser.email);
 
       let profileData: UserProfile;
       try {
         const snap = await getDoc(doc(db, 'users', fbUser.uid));
         if (snap.exists()) {
-          profileData = snap.data() as UserProfile;
+          profileData = {
+            ...(snap.data() as UserProfile),
+            role: enforcedRole,
+          };
         } else {
           profileData = {
             uid: fbUser.uid,
             email: fbUser.email || '',
             displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
-            avatarUrl: fbUser.photoURL || '/images/profilefigure.jpeg',
-            coverUrl: '/images/community2.jpeg',
+            avatarUrl: DEFAULT_GENERIC_AVATAR,
+            coverUrl: '',
             bio: 'Coleccionista verificado en CollectorHub.',
-            role: 'user',
-            points: 100,
+            role: enforcedRole,
+            points: 0,
             loginStreak: 1,
             lastLoginDate: new Date().toISOString().split('T')[0],
             isPublic: true,
             customLists: ['Favoritos'],
-            showcases: DEFAULT_SHOWCASES,
+            showcases: NEW_USER_SHOWCASES,
             createdAt: new Date().toISOString().split('T')[0],
           };
           try {
@@ -352,23 +425,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           uid: fbUser.uid,
           email: fbUser.email || '',
           displayName: fbUser.displayName || 'Coleccionista',
-          avatarUrl: fbUser.photoURL || '/images/profilefigure.jpeg',
-          coverUrl: '/images/community2.jpeg',
+          avatarUrl: DEFAULT_GENERIC_AVATAR,
+          coverUrl: '',
           bio: 'Coleccionista verificado en CollectorHub.',
-          role: 'user',
-          points: 100,
+          role: enforcedRole,
+          points: 0,
           loginStreak: 1,
           lastLoginDate: new Date().toISOString().split('T')[0],
           isPublic: true,
           customLists: ['Favoritos'],
-          showcases: DEFAULT_SHOWCASES,
+          showcases: NEW_USER_SHOWCASES,
           createdAt: new Date().toISOString().split('T')[0],
         };
       }
 
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(profileData));
       setUser(profileData);
-      addPoints(0, '¡Bienvenido con Google a CollectorHub! +100 PTS de bienvenida acreditados');
     } catch (err: any) {
       const code = err?.code || '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -379,21 +451,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid: `google-${Date.now()}`,
         email: 'collector.google@gmail.com',
         displayName: 'Google Collector',
-        avatarUrl: '/images/profilefigure.jpeg',
-        coverUrl: '/images/community2.jpeg',
+        avatarUrl: DEFAULT_GENERIC_AVATAR,
+        coverUrl: '',
         bio: 'Cuenta verificada con Google en CollectorHub.',
         role: 'user',
-        points: 100,
+        points: 0,
         loginStreak: 1,
         lastLoginDate: new Date().toISOString().split('T')[0],
         isPublic: true,
         customLists: ['Favoritos'],
-        showcases: DEFAULT_SHOWCASES,
+        showcases: NEW_USER_SHOWCASES,
         createdAt: new Date().toISOString().split('T')[0],
       };
       localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackGoogleUser));
       setUser(fallbackGoogleUser);
-      addPoints(0, '¡Bienvenido con Google a CollectorHub! +100 PTS de bienvenida acreditados');
     }
   };
 

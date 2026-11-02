@@ -318,16 +318,16 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     if (!status) {
       // Remove
-      setCollectionItems((prev) => prev.filter((item) => item.figureId !== figureId));
+      setCollectionItems((prev) => prev.filter((item) => !(item.figureId === figureId && item.userId === user.uid)));
       return;
     }
 
     setCollectionItems((prev) => {
-      const existing = prev.find((item) => item.figureId === figureId);
+      const existing = prev.find((item) => item.figureId === figureId && item.userId === user.uid);
       if (existing) {
         // Transition status (e.g. from Ordered to Owned with 1 click RF-21)
         return prev.map((item) =>
-          item.figureId === figureId ? { ...item, status } : item
+          item.figureId === figureId && item.userId === user.uid ? { ...item, status } : item
         );
       } else {
         // Add new
@@ -348,23 +348,25 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const getFigureStatus = (figureId: string): CollectionStatus | null => {
-    const item = collectionItems.find((ci) => ci.figureId === figureId);
+    const currentUserId = user?.uid || 'user-01';
+    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === currentUserId);
     return item ? item.status : null;
   };
 
   const getCustomListsForFigure = (figureId: string): string[] => {
-    const item = collectionItems.find((ci) => ci.figureId === figureId);
+    const currentUserId = user?.uid || 'user-01';
+    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === currentUserId);
     return item ? item.customLists : [];
   };
 
   const toggleCustomListForFigure = (figureId: string, listName: string) => {
     if (!user) return;
     setCollectionItems((prev) => {
-      const existing = prev.find((item) => item.figureId === figureId);
+      const existing = prev.find((item) => item.figureId === figureId && item.userId === user.uid);
       if (existing) {
         const exists = existing.customLists.includes(listName);
         return prev.map((item) =>
-          item.figureId === figureId
+          item.figureId === figureId && item.userId === user.uid
             ? {
                 ...item,
                 customLists: exists
@@ -391,7 +393,8 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const removeFigureFromCollection = (figureId: string) => {
-    setCollectionItems((prev) => prev.filter((i) => i.figureId !== figureId));
+    const currentUserId = user?.uid || 'user-01';
+    setCollectionItems((prev) => prev.filter((i) => !(i.figureId === figureId && i.userId === currentUserId)));
   };
 
   const createCustomList = (listName: string) => {
@@ -403,11 +406,13 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   };
 
-  // RF-25: Statistics Calculation
+  // RF-25: Statistics Calculation (Filtrado estricto por usuario actual)
   const collectionStats = React.useMemo(() => {
-    const ownedItems = collectionItems.filter((i) => i.status === 'owned');
-    const orderedItems = collectionItems.filter((i) => i.status === 'ordered');
-    const wishedItems = collectionItems.filter((i) => i.status === 'wished');
+    const currentUserId = user?.uid || 'user-01';
+    const userItems = collectionItems.filter((i) => i.userId === currentUserId);
+    const ownedItems = userItems.filter((i) => i.status === 'owned');
+    const orderedItems = userItems.filter((i) => i.status === 'ordered');
+    const wishedItems = userItems.filter((i) => i.status === 'wished');
 
     const totalJPY = ownedItems.reduce((acc, curr) => {
       if (curr.purchasePriceJPY) return acc + curr.purchasePriceJPY;
@@ -424,7 +429,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       totalValueJPY: totalJPY,
       totalValueUSD: totalUSD,
     };
-  }, [collectionItems, figures]);
+  }, [collectionItems, figures, user?.uid]);
 
   // Admin Figure Management (RF-15, RF-16)
   const addFigure = (newFigureData: Omit<Figure, 'id' | 'rating' | 'reviewsCount'>) => {

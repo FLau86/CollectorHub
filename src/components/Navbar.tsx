@@ -104,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <header className="sticky top-0 z-40 bg-[#73985B] text-white border-b border-[#5F804A] shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand & Nav */}
         <div className="flex items-center gap-6">
@@ -114,18 +114,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 group text-left cursor-pointer"
             title="CollectorHub Inicio"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#406D50] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
-              <span className="font-extrabold text-white text-sm tracking-wider font-mono">
+            <div className="w-9 h-9 rounded-xl bg-white text-[#73985B] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+              <span className="font-extrabold text-sm tracking-wider font-mono">
                 CH
               </span>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-slate-900 tracking-tight text-base group-hover:text-[#406D50] transition-colors">
-                  Collector<span className="text-[#406D50]">Hub</span>
+                <span className="font-bold text-white tracking-tight text-base group-hover:text-[#FAF6F0] transition-colors">
+                  Collector<span className="text-[#FAF6F0]">Hub</span>
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-mono tracking-tight -mt-0.5">
+              <p className="text-[11px] text-[#FAF6F0]/85 font-mono tracking-tight -mt-0.5">
                 Japanese Boutique & Marketplace
               </p>
             </div>
@@ -144,13 +144,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => setShowDatabasesDropdown(!showDatabasesDropdown)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   activeTab === 'catalog' || activeTab === 'calendar'
-                    ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-white/20 text-white font-semibold border border-white/30 shadow-xs'
+                    : 'text-white/90 hover:text-white hover:bg-white/10'
                 }`}
               >
-                <Database className="w-3.5 h-3.5 text-[#406D50]" />
+                <Database className="w-3.5 h-3.5 text-[#FAF6F0]" />
                 <span>Databases</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+                <ChevronDown className="w-3 h-3 text-white/80" />
               </button>
 
               {/* Databases Submenu (MFC Structure) */}
@@ -320,11 +320,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('pictures')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'pictures'
-                  ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-white/20 text-white font-semibold border border-white/30 shadow-xs'
+                  : 'text-white/90 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Camera className="w-3.5 h-3.5" />
+              <Camera className="w-3.5 h-3.5 text-[#FAF6F0]" />
               Pictures
             </button>
 
@@ -333,11 +333,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab('marketplace')}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                 activeTab === 'marketplace'
-                  ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold border border-[#406D50]/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-white/20 text-white font-semibold border border-white/30 shadow-xs'
+                  : 'text-white/90 hover:text-white hover:bg-white/10'
               }`}
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-3.5 h-3.5 text-[#FAF6F0]" />
               Marketplace
             </button>
           </nav>
@@ -346,18 +346,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Quick Search Input */}
         <div className="flex-1 max-w-md relative hidden sm:block">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar figura, personaje, franquicia o fabricante..."
-              className="w-full pl-9 pr-8 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#406D50] focus:ring-1 focus:ring-[#406D50]/20 transition-all"
+              className="w-full pl-9 pr-8 py-1.5 rounded-xl bg-white/15 border border-white/30 text-white placeholder:text-white/75 text-xs focus:bg-white focus:text-slate-900 focus:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/40 transition-all shadow-inner"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/70 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -372,11 +372,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenPointsModal}
               title={`Saldo disponible: ${user.points.toLocaleString()} puntos. Haz clic para ver recompensas y canjear vitrinas.`}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-[#D97706] hover:bg-amber-100/60 text-xs font-mono font-medium shadow-xs transition-all cursor-pointer group"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0] border border-amber-300/80 text-[#B45309] hover:bg-white text-xs font-mono font-medium shadow-xs transition-all cursor-pointer group"
             >
-              <Coins className="w-3.5 h-3.5 text-[#D97706] group-hover:rotate-12 transition-transform" />
+              <Coins className="w-3.5 h-3.5 text-amber-600 group-hover:rotate-12 transition-transform" />
               <span className="font-bold">{user.points.toLocaleString()}</span>
-              <span className="text-[10px] text-amber-700/80 font-bold">PTS</span>
+              <span className="text-[10px] text-amber-800 font-bold">PTS</span>
             </button>
           )}
 
@@ -385,12 +385,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative">
               <button
                 onClick={() => setShowAlertsDropdown(!showAlertsDropdown)}
-                className="relative p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-[#406D50] hover:border-slate-300 transition-colors cursor-pointer shadow-xs"
+                className="relative p-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white transition-colors cursor-pointer shadow-xs"
                 title="Alertas de Wishlist en Marketplace"
               >
                 <Bell className="w-4 h-4" />
                 {unreadAlerts.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse ring-2 ring-white">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse ring-2 ring-[#73985B]">
                     {unreadAlerts.length}
                   </span>
                 )}
@@ -454,22 +454,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div ref={userDropdownRef} className="relative">
               <button
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
-                className="flex items-center gap-2 p-1 pl-2.5 rounded-xl bg-white border border-slate-200 hover:border-slate-300 transition-colors shadow-xs cursor-pointer"
+                className="flex items-center gap-2 p-1 pl-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 transition-colors shadow-xs cursor-pointer text-white"
               >
                 <div className="text-right hidden sm:block">
-                  <span className="text-xs font-semibold text-slate-800 block leading-tight">
+                  <span className="text-xs font-semibold text-white block leading-tight">
                     {user.displayName}
                   </span>
-                  <span className="text-[10px] text-[#406D50] font-mono">
+                  <span className="text-[10px] text-[#FAF6F0]/90 font-mono">
                     Coleccionista Verificado
                   </span>
                 </div>
                 <img
                   src={user.avatarUrl}
                   alt={user.displayName}
-                  className="w-7 h-7 rounded-lg object-cover border border-[#406D50]/30"
+                  className="w-7 h-7 rounded-lg object-cover border border-white/40"
                 />
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-white/80" />
               </button>
 
               {showUserDropdown && (
@@ -553,7 +553,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={onOpenAuthModal}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#406D50] hover:bg-[#345941] text-white transition-all shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#FAF6F0] hover:bg-white text-[#1A3319] transition-all shadow-xs cursor-pointer"
               >
                 Iniciar Sesión
               </button>
@@ -563,11 +563,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile sub-nav */}
-      <div className="md:hidden flex items-center justify-around border-t border-slate-200 bg-white py-2 px-1 text-slate-600">
+      <div className="md:hidden flex items-center justify-around border-t border-[#5F804A] bg-[#678B50] py-2 px-1 text-white/80">
         <button
           onClick={() => setActiveTab('home')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'home' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
+            activeTab === 'home' ? 'text-white font-bold' : 'text-white/70'
           }`}
         >
           <Home className="w-4 h-4" />
@@ -582,7 +582,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }
           }}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'catalog' || activeTab === 'calendar' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
+            activeTab === 'catalog' || activeTab === 'calendar' ? 'text-white font-bold' : 'text-white/70'
           }`}
         >
           <Database className="w-4 h-4" />
@@ -591,7 +591,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={() => setActiveTab('pictures')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'pictures' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
+            activeTab === 'pictures' ? 'text-white font-bold' : 'text-white/70'
           }`}
         >
           <Camera className="w-4 h-4" />
@@ -600,7 +600,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={() => setActiveTab('marketplace')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'marketplace' ? 'text-[#406D50] font-semibold' : 'text-slate-500'
+            activeTab === 'marketplace' ? 'text-white font-bold' : 'text-white/70'
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
@@ -610,8 +610,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => setActiveTab('profile')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
             activeTab === 'profile' || activeTab === 'inventory'
-              ? 'text-[#406D50] font-semibold'
-              : 'text-slate-500'
+              ? 'text-white font-bold'
+              : 'text-white/70'
           }`}
         >
           <User className="w-4 h-4" />

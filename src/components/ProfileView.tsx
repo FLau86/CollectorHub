@@ -23,7 +23,7 @@ import {
   HelpCircle,
   ArrowLeft,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, DEFAULT_GENERIC_AVATAR } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
 import { CollectionStatus, Figure, UserProfile } from '../types';
 import { DEMO_COMMUNITY_USERS } from '../data/seedFigures';
@@ -163,11 +163,35 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     );
   }
 
-  // Filtrado de figuras en la colección del perfil
+  // Filtrado de figuras en la colección del perfil (Scoping estricto por activeUser.uid)
   const userShowcases = activeUser.showcases || [];
   const myPhotos = userPhotos.filter((p) => p.userId === activeUser.uid);
 
-  const displayedFigures = collectionItems
+  const userItems = useMemo(
+    () => collectionItems.filter((ci) => ci.userId === activeUser.uid),
+    [collectionItems, activeUser.uid]
+  );
+
+  const userStats = useMemo(() => {
+    const owned = userItems.filter((i) => i.status === 'owned');
+    const ordered = userItems.filter((i) => i.status === 'ordered');
+    const wished = userItems.filter((i) => i.status === 'wished');
+    const totalJPY = owned.reduce((acc, curr) => {
+      if (curr.purchasePriceJPY) return acc + curr.purchasePriceJPY;
+      const f = figures.find((fig) => fig.id === curr.figureId);
+      return acc + (f?.priceJPY || 0);
+    }, 0);
+    const totalUSD = Math.round(totalJPY / 150);
+    return {
+      totalOwned: owned.length,
+      totalOrdered: ordered.length,
+      totalWished: wished.length,
+      totalValueJPY: totalJPY,
+      totalValueUSD: totalUSD,
+    };
+  }, [userItems, figures]);
+
+  const displayedFigures = userItems
     .filter((ci) => ci.status === activeTab)
     .map((ci) => ({
       item: ci,
@@ -218,7 +242,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   // Desglose visual por tipo de artículo en la colección (Owned + Ordered)
   const categoryBreakdown = useMemo(() => {
-    const ownedFiguresList = collectionItems
+    const ownedFiguresList = userItems
       .filter((ci) => ci.status === 'owned' || ci.status === 'ordered')
       .map((ci) => figures.find((f) => f.id === ci.figureId))
       .filter((f): f is Figure => Boolean(f));
@@ -240,7 +264,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       goods: { count: goods, pct: Math.round((goods / total) * 100) },
       cds: { count: cds, pct: Math.round((cds / total) * 100) },
     };
-  }, [collectionItems, figures]);
+  }, [userItems, figures]);
 
   return (
     <div className="min-h-screen w-full bg-[#F8FAFC]">
@@ -281,112 +305,131 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         {/* ================= 1. CABECERA Y DATOS DEL COLECCIONISTA ================= */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="relative">
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          {/* Banner superior (si tiene coverUrl lo muestra, de lo contrario un banner neutro elegante) */}
+          <div className="h-32 sm:h-44 w-full relative overflow-hidden bg-gradient-to-r from-[#A8C39F]/30 via-[#FAF6F0] to-[#73985B]/20">
+            {activeUser.coverUrl ? (
               <img
-                src={activeUser.avatarUrl}
-                alt={activeUser.displayName}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border-2 border-[#406D50]/30 shadow-xs bg-slate-50 flex-shrink-0"
+                src={activeUser.coverUrl}
+                alt="Banner de perfil"
+                className="w-full h-full object-cover"
               />
-              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#406D50] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
-                ★
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  {activeUser.displayName}
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20">
-                  Coleccionista Verificado
-                </span>
-                {!activeUser.isPublic && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-[#D97706]" />
-                    Perfil Privado
-                  </span>
-                )}
-              </div>
-
-              <p className="text-xs text-slate-600 max-w-xl leading-relaxed line-clamp-2">
-                {activeUser.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
-              </p>
-
-              <div className="flex items-center gap-4 text-[11px] text-slate-500 font-mono pt-1 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Miembro desde {activeUser.createdAt || '2023'}
-                </span>
-                <span className="flex items-center gap-1 text-[#2D5A3E] font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#406D50]" />
-                  100% Reputación Positiva
-                </span>
-                <span className="flex items-center gap-1 text-[#D97706] font-semibold">
-                  🔥 Racha {activeUser.loginStreak || 1} días
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Saldo de Puntos interactivo y botones */}
-          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-            {!isViewingOther ? (
-              <>
-                <button
-                  onClick={onOpenPointsModal}
-                  className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-left sm:text-right shadow-xs cursor-pointer group transition-all"
-                  title="Haz clic para ver recompensas y canjear vitrinas"
-                >
-                  <span className="text-[10px] font-mono uppercase text-slate-500 block">
-                    Puntos Disponibles
-                  </span>
-                  <div className="flex items-center gap-1.5 text-[#D97706] font-mono font-extrabold text-lg">
-                    <Coins className="w-4 h-4 text-[#D97706] group-hover:rotate-12 transition-transform" />
-                    <span>{user.points.toLocaleString()}</span>
-                    <span className="text-[11px] text-amber-700 font-bold">PTS</span>
-                  </div>
-                </button>
-
-                <div className="flex items-center gap-2 flex-wrap sm:justify-end">
-                  {/* Switcher de Privacidad */}
-                  <button
-                    type="button"
-                    onClick={() => updateProfileData({ isPublic: !user.isPublic })}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer shadow-xs ${
-                      user.isPublic
-                        ? 'bg-[#EAF3ED] border-[#406D50]/30 text-[#2D5A3E] hover:bg-emerald-100'
-                        : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
-                    }`}
-                    title="Alternar privacidad del perfil"
-                  >
-                    {user.isPublic ? <Eye className="w-3.5 h-3.5 text-[#406D50]" /> : <Lock className="w-3.5 h-3.5 text-[#D97706]" />}
-                    <span>{user.isPublic ? 'Perfil Público' : 'Perfil Privado'}</span>
-                  </button>
-
-                  <button
-                    onClick={onOpenEditProfile}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#406D50] hover:bg-[#345941] text-white font-bold text-xs transition-all shadow-xs flex-shrink-0 cursor-pointer"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    <span>Personalizar</span>
-                  </button>
-                </div>
-              </>
             ) : (
-              <div className="text-right bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span className="text-[10px] font-mono uppercase text-slate-500 block">
-                  Reputación Comunitaria
-                </span>
-                <span className="font-mono text-[#2D5A3E] font-bold text-sm block">
-                  100% Positiva ✓
-                </span>
-                <span className="text-[10px] font-mono text-[#D97706] block mt-0.5">
-                  {activeUser.points.toLocaleString()} PTS
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-r from-[#73985B]/15 via-[#FAF6F0] to-[#A8C39F]/20">
+                <span className="text-[11px] font-mono tracking-widest text-[#73985B]/60 uppercase">
+                  CollectorHub • Perfil de Coleccionista
                 </span>
               </div>
             )}
+          </div>
+
+          <div className="p-5 sm:p-6 -mt-10 sm:-mt-12 relative flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+            <div className="flex items-start sm:items-end gap-4">
+              <div className="relative">
+                <img
+                  src={activeUser.avatarUrl || DEFAULT_GENERIC_AVATAR}
+                  alt={activeUser.displayName}
+                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 border-white shadow-md bg-white flex-shrink-0"
+                />
+                <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#73985B] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
+                  ★
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {activeUser.displayName}
+                  </h1>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/30">
+                    Coleccionista Verificado
+                  </span>
+                  {!activeUser.isPublic && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-[#D97706]" />
+                      Perfil Privado
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-slate-600 max-w-xl leading-relaxed line-clamp-2">
+                  {activeUser.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
+                </p>
+
+                <div className="flex items-center gap-4 text-[11px] text-slate-500 font-mono pt-1 flex-wrap">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    Miembro desde {activeUser.createdAt || '2023'}
+                  </span>
+                  <span className="flex items-center gap-1 text-[#1A3319] font-semibold">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#73985B]" />
+                    100% Reputación Positiva
+                  </span>
+                  <span className="flex items-center gap-1 text-[#D97706] font-semibold">
+                    🔥 Racha {activeUser.loginStreak || 1} días
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Saldo de Puntos interactivo y botones */}
+            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              {!isViewingOther ? (
+                <>
+                  <button
+                    onClick={onOpenPointsModal}
+                    className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-left sm:text-right shadow-xs cursor-pointer group transition-all"
+                    title="Haz clic para ver recompensas y canjear vitrinas"
+                  >
+                    <span className="text-[10px] font-mono uppercase text-slate-500 block">
+                      Puntos Disponibles
+                    </span>
+                    <div className="flex items-center gap-1.5 text-[#D97706] font-mono font-extrabold text-lg">
+                      <Coins className="w-4 h-4 text-[#D97706] group-hover:rotate-12 transition-transform" />
+                      <span>{user.points.toLocaleString()}</span>
+                      <span className="text-[11px] text-amber-700 font-bold">PTS</span>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                    {/* Switcher de Privacidad */}
+                    <button
+                      type="button"
+                      onClick={() => updateProfileData({ isPublic: !user.isPublic })}
+                      className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer shadow-xs ${
+                        user.isPublic
+                          ? 'bg-[#EEF4EB] border-[#73985B]/30 text-[#1A3319] hover:bg-[#EEF4EB]/70'
+                          : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100'
+                      }`}
+                      title="Alternar privacidad del perfil"
+                    >
+                      {user.isPublic ? <Eye className="w-3.5 h-3.5 text-[#73985B]" /> : <Lock className="w-3.5 h-3.5 text-[#D97706]" />}
+                      <span>{user.isPublic ? 'Perfil Público' : 'Perfil Privado'}</span>
+                    </button>
+
+                    <button
+                      onClick={onOpenEditProfile}
+                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-xs transition-all shadow-xs flex-shrink-0 cursor-pointer"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Personalizar</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-right bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <span className="text-[10px] font-mono uppercase text-slate-500 block">
+                    Reputación Comunitaria
+                  </span>
+                  <span className="font-mono text-[#1A3319] font-bold text-sm block">
+                    100% Positiva ✓
+                  </span>
+                  <span className="text-[10px] font-mono text-[#D97706] block mt-0.5">
+                    {activeUser.points.toLocaleString()} PTS
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -394,13 +437,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-[#406D50]" />
+              <PieChart className="w-4 h-4 text-[#73985B]" />
               <h2 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
                 Estadísticas de la Colección
               </h2>
             </div>
             <span className="text-xs font-mono text-slate-500">
-              Valor estimado: <strong className="text-[#D97706]">¥{collectionStats.totalValueJPY.toLocaleString()} JPY</strong> (~${collectionStats.totalValueUSD.toLocaleString()} USD)
+              Valor estimado: <strong className="text-[#D97706]">¥{userStats.totalValueJPY.toLocaleString()} JPY</strong> (~${userStats.totalValueUSD.toLocaleString()} USD)
             </span>
           </div>
 
@@ -408,25 +451,25 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-mono text-slate-500 uppercase block">Total Coleccionado</span>
               <span className="text-xl font-mono font-black text-slate-900 block mt-0.5">
-                {collectionStats.totalOwned + collectionStats.totalOrdered} piezas
+                {userStats.totalOwned + userStats.totalOrdered} piezas
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-[#EAF3ED]/50 border border-[#406D50]/20">
-              <span className="text-[10px] font-mono text-[#2D5A3E] uppercase block">En Propiedad (Owned)</span>
-              <span className="text-xl font-mono font-black text-[#2D5A3E] block mt-0.5">
-                {collectionStats.totalOwned} piezas
+            <div className="p-3 rounded-xl bg-[#EEF4EB]/50 border border-[#73985B]/20">
+              <span className="text-[10px] font-mono text-[#1A3319] uppercase block">En Propiedad (Owned)</span>
+              <span className="text-xl font-mono font-black text-[#1A3319] block mt-0.5">
+                {userStats.totalOwned} piezas
               </span>
             </div>
             <div className="p-3 rounded-xl bg-sky-50 border border-sky-200">
               <span className="text-[10px] font-mono text-sky-700 uppercase block">En Camino (Ordered)</span>
               <span className="text-xl font-mono font-black text-sky-700 block mt-0.5">
-                {collectionStats.totalOrdered} piezas
+                {userStats.totalOrdered} piezas
               </span>
             </div>
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
               <span className="text-[10px] font-mono text-amber-700 uppercase block">Deseadas (Wished)</span>
               <span className="text-xl font-mono font-black text-amber-700 block mt-0.5">
-                {collectionStats.totalWished} piezas
+                {userStats.totalWished} piezas
               </span>
             </div>
           </div>
@@ -529,119 +572,160 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             )}
           </div>
 
-          {/* 4 Ranuras cuadradas destacadas con pedestal y gradiente */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            {grailSlots.map(({ slotIdx, assigned, figure }) => {
-              const customSlotTitle = assigned?.customTitle;
+          {/* 4 Ranuras cuadradas destacadas con pedestal y gradiente o Estado Bloqueado */}
+          {mainShowcase && !mainShowcase.unlocked ? (
+            isViewingOther ? (
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-[#D97706]">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800">
+                    Expositor No Desbloqueado
+                  </h4>
+                  <p className="text-[11px] text-slate-500 max-w-sm mx-auto mt-0.5">
+                    El coleccionista aún no ha habilitado este expositor en su perfil.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-3">
+                <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-[#D97706]">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800">
+                    Expositor Bloqueado ({mainShowcase.pointCost || 100} PTS)
+                  </h4>
+                  <p className="text-[11px] text-slate-500 max-w-sm mx-auto mt-0.5">
+                    Desbloquea este módulo para exhibir tus 4 piezas maestras en pedestal de honor en tu perfil.
+                  </p>
+                </div>
 
-              if (figure) {
-                return (
-                  <div
-                    key={slotIdx}
-                    onClick={() => onOpenFigure(figure.id)}
-                    className="group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-[#406D50] transition-all cursor-pointer shadow-xs flex flex-col justify-end"
-                  >
-                    <img
-                      src={figure.image}
-                      alt={figure.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                <button
+                  onClick={() => unlockShowcaseWithPoints(mainShowcase.id)}
+                  disabled={user.points < (mainShowcase.pointCost || 100)}
+                  className="px-4 py-2 rounded-lg bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-xs disabled:opacity-40 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>Desbloquear Expositor ({mainShowcase.pointCost || 100} PTS)</span>
+                </button>
+              </div>
+            )
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              {grailSlots.map(({ slotIdx, assigned, figure }) => {
+                const customSlotTitle = assigned?.customTitle;
 
-                    {/* Pedestal label con detalles técnicos */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-2.5 text-center">
-                      {customSlotTitle && (
-                        <span className="text-[9px] font-mono uppercase text-emerald-300 font-bold tracking-wider block truncate">
-                          ★ {customSlotTitle}
-                        </span>
-                      )}
-                      <p className="text-xs font-bold text-white truncate">
-                        {figure.character}
-                      </p>
-                      <p className="text-[9px] font-mono text-slate-300 truncate">
-                        {figure.scale} • ¥{figure.priceJPY.toLocaleString()}
-                      </p>
-                    </div>
+                if (figure) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      onClick={() => onOpenFigure(figure.id)}
+                      className="group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-[#73985B] transition-all cursor-pointer shadow-xs flex flex-col justify-end"
+                    >
+                      <img
+                        src={figure.image}
+                        alt={figure.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
 
-                    {/* Hover Overlay */}
-                    <div className="absolute inset-0 bg-slate-950/85 opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-between text-left">
-                      <div>
-                        <span className="text-[9px] uppercase font-mono px-1 rounded bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20">
-                          {figure.scale}
-                        </span>
-                        <p className="text-xs font-bold text-white line-clamp-2 mt-1 leading-snug">
-                          {figure.name}
+                      {/* Pedestal label con detalles técnicos */}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-2.5 text-center">
+                        {customSlotTitle && (
+                          <span className="text-[9px] font-mono uppercase text-emerald-300 font-bold tracking-wider block truncate">
+                            ★ {customSlotTitle}
+                          </span>
+                        )}
+                        <p className="text-xs font-bold text-white truncate">
+                          {figure.character}
                         </p>
-                        <p className="text-[10px] text-slate-300 mt-0.5 truncate font-mono">
-                          {figure.manufacturer}
+                        <p className="text-[9px] font-mono text-slate-300 truncate">
+                          {figure.scale} • ¥{figure.priceJPY.toLocaleString()}
                         </p>
                       </div>
-                      <span className="text-xs font-mono font-bold text-amber-300">
-                        ¥{figure.priceJPY.toLocaleString()} JPY
+
+                      {/* Hover Overlay */}
+                      <div className="absolute inset-0 bg-slate-950/85 opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-between text-left">
+                        <div>
+                          <span className="text-[9px] uppercase font-mono px-1 rounded bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/20">
+                            {figure.scale}
+                          </span>
+                          <p className="text-xs font-bold text-white line-clamp-2 mt-1 leading-snug">
+                            {figure.name}
+                          </p>
+                          <p className="text-[10px] text-slate-300 mt-0.5 truncate font-mono">
+                            {figure.manufacturer}
+                          </p>
+                        </div>
+                        <span className="text-xs font-mono font-bold text-amber-300">
+                          ¥{figure.priceJPY.toLocaleString()} JPY
+                        </span>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (assigned?.itemType === 'custom' && assigned.customImage) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      onClick={!isViewingOther ? onOpenEditProfile : undefined}
+                      className={`group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-[#73985B] transition-all shadow-xs flex flex-col justify-end ${
+                        !isViewingOther ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      <img
+                        src={assigned.customImage}
+                        alt={assigned.customTitle || 'Exhibición Personal'}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-2.5 text-center">
+                        <p className="text-xs font-bold text-white truncate">
+                          {assigned.customTitle || 'Coleccionable'}
+                        </p>
+                        <p className="text-[9px] font-mono text-slate-300 truncate">
+                          {assigned.customSubtitle || 'Foto Personal'}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }
+
+                // Ranura vacía: si es ajeno, blindar totalmente y no mostrar botón "+"
+                if (isViewingOther) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      className="aspect-square rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center justify-center text-center opacity-50 select-none"
+                    >
+                      <Layers className="w-6 h-6 text-slate-400 mb-1" />
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        Pedestal Vacío
                       </span>
                     </div>
-                  </div>
-                );
-              }
+                  );
+                }
 
-              if (assigned?.itemType === 'custom' && assigned.customImage) {
                 return (
                   <div
                     key={slotIdx}
-                    onClick={!isViewingOther ? onOpenEditProfile : undefined}
-                    className={`group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border-2 border-slate-200 hover:border-[#406D50] transition-all shadow-xs flex flex-col justify-end ${
-                      !isViewingOther ? 'cursor-pointer' : ''
-                    }`}
+                    onClick={onOpenEditProfile}
+                    className="group aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-[#73985B] bg-slate-50 hover:bg-[#EEF4EB]/20 p-3 flex flex-col items-center justify-center cursor-pointer transition-all text-center"
                   >
-                    <img
-                      src={assigned.customImage}
-                      alt={assigned.customTitle || 'Exhibición Personal'}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent p-2.5 text-center">
-                      <p className="text-xs font-bold text-white truncate">
-                        {assigned.customTitle || 'Coleccionable'}
-                      </p>
-                      <p className="text-[9px] font-mono text-slate-300 truncate">
-                        {assigned.customSubtitle || 'Foto Personal'}
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Ranura vacía: si es ajeno, blindar totalmente y no mostrar botón "+"
-              if (isViewingOther) {
-                return (
-                  <div
-                    key={slotIdx}
-                    className="aspect-square rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center justify-center text-center opacity-50 select-none"
-                  >
-                    <Layers className="w-6 h-6 text-slate-400 mb-1" />
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Pedestal Vacío
+                    <Plus className="w-6 h-6 text-slate-400 group-hover:text-[#73985B] transition-colors mb-1" />
+                    <span className="text-[11px] text-slate-500 font-mono group-hover:text-slate-700">
+                      Ranura {slotIdx + 1}
+                    </span>
+                    <span className="text-[9px] text-[#73985B] mt-0.5 font-mono font-medium">
+                      + Asignar Grial
                     </span>
                   </div>
                 );
-              }
-
-              return (
-                <div
-                  key={slotIdx}
-                  onClick={onOpenEditProfile}
-                  className="group aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-[#406D50] bg-slate-50 hover:bg-[#EAF3ED]/20 p-3 flex flex-col items-center justify-center cursor-pointer transition-all text-center"
-                >
-                  <Plus className="w-6 h-6 text-slate-400 group-hover:text-[#406D50] transition-colors mb-1" />
-                  <span className="text-[11px] text-slate-500 font-mono group-hover:text-slate-700">
-                    Ranura {slotIdx + 1}
-                  </span>
-                  <span className="text-[9px] text-[#406D50] mt-0.5 font-mono font-medium">
-                    + Asignar Grial
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+              })}
+            </div>
+          )}
         </div>
 
         {/* --- MÓDULO 2: Galería de Fotografía Real --- */}
@@ -851,12 +935,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 onClick={() => setActiveTab('owned')}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
                   activeTab === 'owned'
-                    ? 'bg-[#406D50] text-white shadow-xs'
+                    ? 'bg-[#73985B] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>En Propiedad ({collectionStats.totalOwned})</span>
+                <span>En Propiedad ({userStats.totalOwned})</span>
               </button>
 
               <button
@@ -868,7 +952,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span>En Camino ({collectionStats.totalOrdered})</span>
+                <span>En Camino ({userStats.totalOrdered})</span>
               </button>
 
               <button
@@ -880,7 +964,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
-                <span>Deseadas ({collectionStats.totalWished})</span>
+                <span>Deseadas ({userStats.totalWished})</span>
               </button>
             </div>
 

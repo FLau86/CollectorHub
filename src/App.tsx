@@ -105,7 +105,7 @@ function MainAppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col selection:bg-[#406D50] selection:text-white">
+    <div className="min-h-screen bg-[#FAF6F0] text-slate-800 flex flex-col selection:bg-[#73985B] selection:text-white">
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -253,29 +253,29 @@ function MainAppContent() {
       </main>
 
       {/* Footer con Enlaces Sociales Simulados (RF-2) */}
-      <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-600">
+      <footer className="border-t border-[#5F804A] bg-[#73985B] text-white py-6 text-xs shadow-inner">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded bg-[#406D50] shadow-xs flex items-center justify-center font-mono font-bold text-white text-[10px]">
+              <div className="w-6 h-6 rounded-md bg-white text-[#73985B] shadow-xs flex items-center justify-center font-mono font-bold text-xs">
                 CH
               </div>
-              <span className="font-semibold text-slate-900">
-                Collector<span className="text-[#406D50]">Hub</span> Archive
+              <span className="font-bold text-white tracking-tight">
+                Collector<span className="text-[#FAF6F0]">Hub</span> Archive
               </span>
-              <span className="text-slate-300">|</span>
-              <span className="text-[11px] font-mono text-slate-500">
+              <span className="text-white/40">|</span>
+              <span className="text-[11px] font-mono text-white/85">
                 Base de Datos y Coleccionismo Japonés C2C
               </span>
             </div>
 
             {/* Redes y Contacto Oficial */}
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mr-1">Comunidad:</span>
+              <span className="text-[10px] font-mono text-white/70 uppercase tracking-wider mr-1">Comunidad:</span>
               <a
                 href="#"
                 onClick={(e) => handleSocialClick(e, 'Canal Oficial de YouTube (@CollectorHubJP)')}
-                className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-red-600 hover:border-red-300 transition-all hover:scale-105 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-red-600 border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="Canal Oficial de YouTube"
               >
                 <Youtube className="w-4 h-4" />
@@ -283,7 +283,7 @@ function MainAppContent() {
               <a
                 href="#"
                 onClick={(e) => handleSocialClick(e, 'Comunidad Oficial de Facebook (@CollectorHubGlobal)')}
-                className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-300 transition-all hover:scale-105 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-blue-600 border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="Facebook Comunidad Oficial"
               >
                 <Facebook className="w-4 h-4" />
@@ -291,7 +291,7 @@ function MainAppContent() {
               <a
                 href="#"
                 onClick={(e) => handleSocialClick(e, 'Cuenta Oficial en X / Twitter (@CollectorHubJP)')}
-                className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-sky-600 hover:border-sky-300 transition-all hover:scale-105 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-slate-900 border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="X / Twitter Oficial"
               >
                 <Twitter className="w-4 h-4" />
@@ -299,7 +299,7 @@ function MainAppContent() {
               <a
                 href="#"
                 onClick={(e) => handleSocialClick(e, 'Mesa de Ayuda y Correo (contacto@collectorhub.jp)')}
-                className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:text-[#406D50] hover:border-[#406D50]/40 transition-all hover:scale-105 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-[#1A3319] border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="Correo de Contacto Oficial"
               >
                 <Mail className="w-4 h-4" />
@@ -307,22 +307,22 @@ function MainAppContent() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100 font-mono text-[11px]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/15 font-mono text-[11px]">
             <div className="flex items-center gap-6 flex-wrap">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <Shield className="w-3.5 h-3.5 text-[#406D50]" />
+              <span className="flex items-center gap-1.5 text-white/90">
+                <Shield className="w-3.5 h-3.5 text-[#FAF6F0]" />
                 Autenticidad Verificada
               </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <ShoppingBag className="w-3.5 h-3.5 text-amber-600" />
+              <span className="flex items-center gap-1.5 text-white/90">
+                <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
                 Mercado C2C Protegido
               </span>
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <Coins className="w-3.5 h-3.5 text-[#D97706]" />
+              <span className="flex items-center gap-1.5 text-white/90">
+                <Coins className="w-3.5 h-3.5 text-amber-300" />
                 Sistema de Puntos & Vitrinas
               </span>
             </div>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-[10px] text-white/70">
               © {new Date().getFullYear()} CollectorHub Inc.
             </span>
           </div>
@@ -331,8 +331,8 @@ function MainAppContent() {
 
       {/* Floating subtle toast for social links */}
       {socialToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#406D50]/30 text-slate-800 text-xs shadow-xl backdrop-blur-md animate-fade-in font-mono">
-          <Info className="w-4 h-4 text-[#406D50] flex-shrink-0" />
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#73985B]/40 text-slate-800 text-xs shadow-xl backdrop-blur-md animate-fade-in font-mono">
+          <Info className="w-4 h-4 text-[#73985B] flex-shrink-0" />
           <span>{socialToast}</span>
         </div>
       )}
