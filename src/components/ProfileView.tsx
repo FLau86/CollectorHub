@@ -6,21 +6,16 @@ import {
   CheckCircle2,
   Clock,
   Heart,
-  Grid,
+  Camera,
+  Plus,
+  ShieldCheck,
   Calendar,
   Layers,
-  Camera,
-  FolderHeart,
-  Plus,
-  Trash2,
-  ArrowRight,
-  ExternalLink,
-  Shield,
   Search,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
-import { CollectionStatus, Figure } from '../types';
+import { CollectionStatus } from '../types';
 
 interface ProfileViewProps {
   onOpenEditProfile: () => void;
@@ -36,36 +31,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     figures,
     collectionItems,
     userPhotos,
-    setFigureStatus,
-    removeFigureFromCollection,
     collectionStats,
   } = useCollection();
 
-  const [activeTab, setActiveTab] = useState<
-    'owned' | 'ordered' | 'wished' | 'photos' | 'custom_lists'
-  >('owned');
-
-  const [localSearch, setLocalSearch] = useState<string>('');
-  const [selectedCustomList, setSelectedCustomList] = useState<string>('all');
+  const [activeTab, setActiveTab] = useState<'owned' | 'ordered' | 'wished'>('owned');
+  const [collectionFilter, setCollectionFilter] = useState<string>('');
 
   if (!user) {
     return (
-      <div className="py-20 text-center rounded-xl bg-[#121216] border border-zinc-800">
-        <p className="text-zinc-400">Inicia sesión para ver tu perfil de coleccionista.</p>
+      <div className="py-20 text-center rounded-xl bg-[#121216]/90 backdrop-blur-md border border-zinc-800 max-w-xl mx-auto my-12 p-8">
+        <p className="text-zinc-400 text-sm">Inicia sesión para visualizar tu perfil de coleccionista.</p>
       </div>
     );
   }
 
-  // Filter figures in collection by current status
-  const currentTabItems = collectionItems.filter((ci) => {
-    if (activeTab === 'custom_lists') {
-      if (selectedCustomList === 'all') return ci.customLists.length > 0;
-      return ci.customLists.includes(selectedCustomList);
-    }
-    return ci.status === activeTab;
-  });
+  // Filter figures for the selected tab (Owned, Ordered, Wished)
+  const currentTabItems = collectionItems.filter((ci) => ci.status === activeTab);
 
-  // Match with full figure data and apply local search (RF-22)
   const displayedFigures = currentTabItems
     .map((item) => {
       const fig = figures.find((f) => f.id === item.figureId);
@@ -73,8 +55,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     })
     .filter(({ fig }) => {
       if (!fig) return false;
-      if (localSearch.trim()) {
-        const q = localSearch.toLowerCase();
+      if (collectionFilter.trim()) {
+        const q = collectionFilter.toLowerCase();
         return (
           fig.name.toLowerCase().includes(q) ||
           fig.character.toLowerCase().includes(q) ||
@@ -85,43 +67,49 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       return true;
     });
 
-  // User uploaded photos
+  // User uploaded community photos
   const myPhotos = userPhotos.filter((p) => p.userId === user.uid);
 
-  // Unlocked showcases
-  const unlockedShowcases = user.showcases.filter((s) => s.unlocked);
+  // Extract 4 Grail / Featured slots from user's showcases
+  const featuredShowcase =
+    user.showcases.find((s) => s.type === 'featured_figures' || s.type === 'grails_showcase') ||
+    user.showcases.find((s) => s.unlocked) ||
+    user.showcases[0];
+
+  const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
+    const assigned = featuredShowcase?.slots.find((s) => s.slotIndex === slotIdx);
+    const figure = assigned ? figures.find((f) => f.id === assigned.itemId) : null;
+    return { slotIdx, figure };
+  });
 
   return (
-    <div className="space-y-8 pb-16">
-      {/* FULL-WIDTH CUSTOM COVER BANNER & PROFILE HEADER (RF-41) */}
-      <div className="relative rounded-2xl overflow-hidden border border-zinc-800/80 bg-[#121216] shadow-2xl">
-        {/* Banner image with overlay */}
-        <div className="h-48 sm:h-64 w-full relative overflow-hidden bg-zinc-950">
-          <img
-            src={user.coverUrl}
-            alt="Profile Cover"
-            className="w-full h-full object-cover opacity-60"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121216] via-[#121216]/50 to-transparent" />
-        </div>
+    /* 1. Fullscreen background container with user's customized cover */
+    <div
+      className="min-h-screen w-full bg-cover bg-center bg-fixed relative"
+      style={{
+        backgroundImage: `url("${
+          user.coverUrl ||
+          'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80'
+        }")`,
+      }}
+    >
+      {/* Dark tint overlay for readability while keeping side margins visible */}
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-[1px] pointer-events-none" />
 
-        {/* Profile Info Row */}
-        <div className="px-6 pb-6 pt-0 relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-16 sm:-mt-20">
-          {/* Avatar and names */}
-          <div className="flex items-end gap-4">
-            <div className="relative">
-              <img
-                src={user.avatarUrl}
-                alt={user.displayName}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-amber-500 shadow-2xl bg-zinc-900"
-              />
-              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500 text-black shadow">
-                PRO
-              </span>
-            </div>
+      {/* Centered container with fixed max-width (MyFigureCollection / Steam style) */}
+      <div className="relative max-w-5xl mx-auto px-4 py-8 space-y-6">
+        {/* 2. Cabecera y datos de usuario */}
+        <div className="bg-[#121216]/90 backdrop-blur-md border border-zinc-800 rounded-xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          {/* Left: Square avatar with amber border & User details */}
+          <div className="flex items-start sm:items-center gap-4">
+            <img
+              src={user.avatarUrl}
+              alt={user.displayName}
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg object-cover border-2 border-amber-500/80 shadow-xl bg-zinc-900 flex-shrink-0"
+            />
 
-            <div className="mb-1">
-              <div className="flex items-center gap-2">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-black text-zinc-100 tracking-tight">
                   {user.displayName}
                 </h1>
@@ -131,429 +119,339 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-zinc-400 font-mono mt-0.5">{user.email}</p>
-              <p className="text-xs text-zinc-300 max-w-xl mt-2 line-clamp-2 leading-relaxed">
-                {user.bio}
+
+              <p className="text-xs text-zinc-300 max-w-xl leading-relaxed line-clamp-2">
+                {user.bio || 'Coleccionista activo en la base de datos de NipponVault.'}
               </p>
+
+              <div className="flex items-center gap-4 text-[11px] text-zinc-400 font-mono pt-1">
+                <span className="flex items-center gap-1 text-zinc-400">
+                  <Calendar className="w-3.5 h-3.5 text-zinc-500" />
+                  Miembro desde {user.createdAt || '2023'}
+                </span>
+                <span className="flex items-center gap-1 text-emerald-400 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  100% Reputación Positiva
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Action buttons & Points */}
-          <div className="flex items-center gap-3 flex-wrap self-start sm:self-end">
-            {/* Points pill (RF-38, RF-39) */}
-            <div className="px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-amber-500/40 text-right">
-              <div className="flex items-center gap-1.5 text-amber-400 font-mono font-bold text-sm">
+          {/* Right: Highlighted points balance & Edit Profile Button */}
+          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
+            <div className="px-3.5 py-1.5 rounded-lg bg-zinc-900/90 border border-amber-500/40 text-left sm:text-right">
+              <span className="text-[10px] font-mono uppercase text-zinc-400 block">
+                Saldo de Puntos
+              </span>
+              <div className="flex items-center gap-1.5 text-amber-400 font-mono font-extrabold text-base">
                 <Coins className="w-4 h-4 text-amber-400" />
                 <span>{user.points.toLocaleString()}</span>
-                <span className="text-[11px] text-amber-500/80">PTS</span>
+                <span className="text-[11px] text-amber-500/90 font-bold">PTS</span>
               </div>
-              <span className="text-[10px] text-zinc-400 font-mono block">
-                Racha: {user.loginStreak} días consecutivos
-              </span>
             </div>
 
             <button
               onClick={onOpenEditProfile}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-colors shadow-lg shadow-amber-500/20"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-colors shadow-lg shadow-amber-500/20 flex-shrink-0"
             >
               <Settings className="w-4 h-4" />
-              Editar Perfil & Vitrinas
+              Editar Perfil
             </button>
           </div>
         </div>
 
-        {/* Statistical Summary Bar (RF-25) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 border-t border-zinc-800/80 divide-x divide-zinc-800/80 bg-zinc-950/40 text-center py-3 text-xs">
-          <div>
-            <span className="text-[10px] font-mono text-zinc-400 uppercase block">
-              Poseídos (Owned)
-            </span>
-            <span className="text-base font-bold text-emerald-400 font-mono mt-0.5 block">
-              {collectionStats.totalOwned}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[10px] font-mono text-zinc-400 uppercase block">
-              En Camino (Ordered)
-            </span>
-            <span className="text-base font-bold text-sky-400 font-mono mt-0.5 block">
-              {collectionStats.totalOrdered}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[10px] font-mono text-zinc-400 uppercase block">
-              Deseados (Wishlist)
-            </span>
-            <span className="text-base font-bold text-amber-400 font-mono mt-0.5 block">
-              {collectionStats.totalWished}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-[10px] font-mono text-zinc-400 uppercase block">
-              Valor Total Estimado (JPY)
-            </span>
-            <span className="text-base font-bold text-amber-400 font-mono mt-0.5 block">
-              ¥{collectionStats.totalValueJPY.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1">
-            <span className="text-[10px] font-mono text-zinc-400 uppercase block">
-              Equivalente en USD
-            </span>
-            <span className="text-base font-bold text-zinc-200 font-mono mt-0.5 block">
-              ${collectionStats.totalValueUSD.toLocaleString()} USD
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* STEAM-STYLE MODULAR PROFILE SHOWCASES (RF-40, RF-41) */}
-      <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-          <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-            <Layers className="w-4 h-4 text-amber-500" />
-            Vitrinas y Expositores de Perfil
-          </h2>
-          <button
-            onClick={onOpenEditProfile}
-            className="text-xs text-amber-400 hover:text-amber-300 font-semibold"
-          >
-            Configurar en Editar Perfil →
-          </button>
-        </div>
-
-        {unlockedShowcases.length === 0 ? (
-          <div className="p-8 text-center rounded-xl bg-[#121216] border border-dashed border-zinc-800">
-            <p className="text-zinc-400 text-xs">
-              No tienes vitrinas activadas aún. Desbloquéalas usando tus puntos desde el menú "Editar Perfil".
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {unlockedShowcases.map((showcase) => (
-              <div
-                key={showcase.id}
-                className="rounded-2xl bg-[#121216] border border-zinc-800/80 p-5 space-y-4 shadow-xl relative overflow-hidden"
-              >
-                {/* Showcase title banner */}
-                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
-                  <div>
-                    <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                      {showcase.title}
-                    </h3>
-                    <p className="text-[11px] text-zinc-400 mt-0.5">
-                      {showcase.description}
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-900 text-amber-400 border border-zinc-700">
-                    {showcase.slots.length} / {showcase.maxSlots} Ranuras Asignadas
-                  </span>
+        {/* 3. Estructura en 2 Columnas (65% / 35%) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* ================= COLUMNA PRINCIPAL (65% / 8 cols) ================= */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* Expositor de "Griales / Figuras Destacadas" (4 ranuras cuadradas) */}
+            <div className="bg-[#121216]/90 backdrop-blur-md border border-zinc-800 rounded-xl p-5 shadow-xl space-y-3.5">
+              <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h2 className="text-sm font-bold text-zinc-100">
+                    Griales / Figuras Destacadas
+                  </h2>
                 </div>
+                <button
+                  onClick={onOpenEditProfile}
+                  className="text-[11px] font-mono text-amber-400 hover:text-amber-300 font-semibold"
+                >
+                  Modificar vitrina →
+                </button>
+              </div>
 
-                {/* Slots display */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-                  {Array.from({ length: showcase.maxSlots }).map((_, slotIdx) => {
-                    const assigned = showcase.slots.find(
-                      (s) => s.slotIndex === slotIdx
-                    );
-                    const fig = assigned
-                      ? figures.find((f) => f.id === assigned.itemId)
-                      : null;
-
-                    if (fig) {
-                      return (
-                        <div
-                          key={slotIdx}
-                          onClick={() => onOpenFigure(fig.id)}
-                          className="group relative rounded-xl overflow-hidden bg-gradient-to-b from-[#181822] to-black border border-zinc-800 hover:border-amber-500/80 cursor-pointer transition-all shadow-md"
-                        >
-                          <div className="aspect-[3/4] overflow-hidden p-1.5">
-                            <img
-                              src={fig.image}
-                              alt={fig.name}
-                              className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-
-                          {/* Base pedestal indicator */}
-                          <div className="p-2 border-t border-zinc-800/80 bg-black/60 text-center">
-                            <span className="text-[11px] font-bold text-zinc-100 block truncate group-hover:text-amber-400">
-                              {fig.character}
-                            </span>
-                            <span className="text-[9px] font-mono text-zinc-400 block truncate">
-                              {fig.scale} • {fig.manufacturer}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }
-
+              {/* 4 Interactive square slots */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {grailSlots.map(({ slotIdx, figure }) => {
+                  if (figure) {
                     return (
                       <div
                         key={slotIdx}
-                        onClick={onOpenEditProfile}
-                        className="group aspect-[3/4] rounded-xl border border-dashed border-zinc-800 hover:border-amber-500/60 bg-zinc-950/40 p-3 flex flex-col items-center justify-center cursor-pointer transition-colors text-center"
+                        onClick={() => onOpenFigure(figure.id)}
+                        className="group relative aspect-square rounded-lg overflow-hidden bg-gradient-to-b from-[#181822] to-black border border-zinc-700/80 hover:border-amber-500/80 transition-all cursor-pointer shadow-md"
                       >
-                        <Plus className="w-6 h-6 text-zinc-600 group-hover:text-amber-400 transition-colors mb-1" />
-                        <span className="text-[10px] text-zinc-500 font-mono group-hover:text-zinc-300">
-                          Ranura {slotIdx + 1}
-                        </span>
-                        <span className="text-[9px] text-zinc-400 mt-1">
-                          + Asignar figura
-                        </span>
+                        <img
+                          src={figure.image}
+                          alt={figure.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+
+                        {/* Pedestal label */}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent p-1.5 text-center">
+                          <p className="text-[11px] font-bold text-zinc-100 truncate group-hover:text-amber-400">
+                            {figure.character}
+                          </p>
+                          <p className="text-[9px] font-mono text-zinc-400 truncate">
+                            {figure.scale} • {figure.manufacturer}
+                          </p>
+                        </div>
+
+                        {/* Hover Overlay */}
+                        <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-between text-left">
+                          <div>
+                            <span className="text-[9px] uppercase font-mono px-1 rounded bg-zinc-800 text-amber-400 border border-amber-500/30">
+                              {figure.scale}
+                            </span>
+                            <p className="text-xs font-bold text-zinc-100 line-clamp-2 mt-1 leading-snug">
+                              {figure.name}
+                            </p>
+                            <p className="text-[10px] text-zinc-400 mt-0.5 truncate">
+                              {figure.manufacturer}
+                            </p>
+                          </div>
+                          <span className="text-xs font-mono font-bold text-amber-400">
+                            ¥{figure.priceJPY.toLocaleString()}
+                          </span>
+                        </div>
                       </div>
                     );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* USER INVENTORY TABS (RF-22) */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-2">
-          {/* Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            <button
-              onClick={() => setActiveTab('owned')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === 'owned'
-                  ? 'bg-emerald-500 text-black'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Poseídos ({collectionStats.totalOwned})
-            </button>
-            <button
-              onClick={() => setActiveTab('ordered')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === 'ordered'
-                  ? 'bg-sky-500 text-black'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              En Camino ({collectionStats.totalOrdered})
-            </button>
-            <button
-              onClick={() => setActiveTab('wished')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === 'wished'
-                  ? 'bg-amber-500 text-black'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Deseados ({collectionStats.totalWished})
-            </button>
-            <button
-              onClick={() => setActiveTab('photos')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === 'photos'
-                  ? 'bg-purple-500 text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Mis Fotos ({myPhotos.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('custom_lists')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                activeTab === 'custom_lists'
-                  ? 'bg-zinc-800 text-amber-400 border border-amber-500/40'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              Listas Especiales
-            </button>
-          </div>
-
-          {/* Local inventory search filter (RF-22) */}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
-            <input
-              type="text"
-              placeholder="Buscar en mi inventario..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
-              className="pl-8 pr-3 py-1 rounded-md bg-[#121216] border border-zinc-800 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
-            />
-          </div>
-        </div>
-
-        {/* Custom Lists Selector if on custom_lists tab (RF-23) */}
-        {activeTab === 'custom_lists' && (
-          <div className="flex items-center gap-2 flex-wrap pb-2">
-            <button
-              onClick={() => setSelectedCustomList('all')}
-              className={`px-2.5 py-1 rounded text-xs font-mono ${
-                selectedCustomList === 'all'
-                  ? 'bg-amber-500 text-black font-bold'
-                  : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
-              }`}
-            >
-              Todas las Listas
-            </button>
-            {user.customLists.map((cl) => (
-              <button
-                key={cl}
-                onClick={() => setSelectedCustomList(cl)}
-                className={`px-2.5 py-1 rounded text-xs font-mono ${
-                  selectedCustomList === cl
-                    ? 'bg-amber-500 text-black font-bold'
-                    : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
-                }`}
-              >
-                {cl}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Photos Tab */}
-        {activeTab === 'photos' ? (
-          <div>
-            {myPhotos.length === 0 ? (
-              <p className="text-xs text-zinc-400 py-12 text-center rounded-xl bg-[#121216] border border-zinc-800">
-                Aún no has compartido fotos de tu colección. Sube fotos desde la ficha técnica de cualquier figura para ganar 100 PTS.
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {myPhotos.map((photo) => (
-                  <div
-                    key={photo.id}
-                    className="group relative aspect-square rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 shadow-md"
-                  >
-                    <img
-                      src={photo.photoUrl}
-                      alt={photo.caption}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent p-2.5 flex flex-col justify-end">
-                      <span className="text-xs font-bold text-zinc-100 line-clamp-1">
-                        {photo.figureName}
-                      </span>
-                      <p className="text-[11px] text-zinc-300 line-clamp-2 mt-0.5">
-                        {photo.caption}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          /* Figures Inventory Grid */
-          <div>
-            {displayedFigures.length === 0 ? (
-              <div className="py-16 text-center rounded-xl bg-[#121216] border border-zinc-800">
-                <p className="text-zinc-300 text-xs">
-                  No hay figuras en esta sección de tu inventario.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {displayedFigures.map(({ item, fig }) => {
-                  if (!fig) return null;
+                  }
 
                   return (
                     <div
-                      key={item.id}
-                      onClick={() => onOpenFigure(fig.id)}
-                      className="group relative aspect-square rounded-xl overflow-hidden bg-[#121216] border border-zinc-800/80 hover:border-amber-500/60 cursor-pointer shadow-md select-none"
+                      key={slotIdx}
+                      onClick={onOpenEditProfile}
+                      className="group aspect-square rounded-lg border border-dashed border-zinc-700/80 hover:border-amber-500/80 bg-zinc-900/40 p-2 flex flex-col items-center justify-center cursor-pointer transition-colors text-center"
                     >
-                      <img
-                        src={fig.image}
-                        alt={fig.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      />
-
-                      {/* Status indicator badge */}
-                      <div className="absolute top-1.5 left-1.5">
-                        {item.status === 'owned' && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500 text-black">
-                            OWNED
-                          </span>
-                        )}
-                        {item.status === 'ordered' && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-500 text-black">
-                            ORDERED
-                          </span>
-                        )}
-                        {item.status === 'wished' && (
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500 text-black">
-                            WISHED
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Hover Overlay with 1-click state transition (RF-21) and remove (RF-24) */}
-                      <div className="absolute inset-0 bg-black/90 opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-between text-left">
-                        <div>
-                          <span className="text-[10px] font-mono text-amber-400 block">
-                            {fig.scale} • {fig.manufacturer}
-                          </span>
-                          <h4 className="text-xs font-bold text-zinc-100 line-clamp-2 mt-0.5">
-                            {fig.character}
-                          </h4>
-                          <span className="text-[11px] font-mono font-bold text-amber-400 mt-1 block">
-                            ¥{fig.priceJPY.toLocaleString()}
-                          </span>
-                        </div>
-
-                        {/* State transitions (RF-21) */}
-                        <div className="pt-2 border-t border-zinc-800 space-y-1">
-                          {item.status === 'ordered' && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setFigureStatus(fig.id, 'owned'); // 1-click move from Ordered to Owned!
-                              }}
-                              className="w-full py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-[10px] flex items-center justify-center gap-1"
-                              title="¡Llegó a mi puerta! Mover a Poseídos (Owned)"
-                            >
-                              <CheckCircle2 className="w-3 h-3" />
-                              Marcar Recibido (Owned)
-                            </button>
-                          )}
-
-                          {item.status === 'wished' && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setFigureStatus(fig.id, 'ordered');
-                              }}
-                              className="w-full py-1 rounded bg-sky-500 hover:bg-sky-400 text-black font-semibold text-[10px] flex items-center justify-center gap-1"
-                            >
-                              <Clock className="w-3 h-3" />
-                              Mover a En Camino (Ord)
-                            </button>
-                          )}
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeFigureFromCollection(fig.id); // Remove (RF-24)
-                            }}
-                            className="w-full py-0.5 rounded text-[9px] text-zinc-400 hover:text-red-400 hover:bg-zinc-900 flex items-center justify-center gap-1"
-                          >
-                            <Trash2 className="w-2.5 h-2.5" />
-                            Quitar de inventario
-                          </button>
-                        </div>
-                      </div>
+                      <Plus className="w-5 h-5 text-zinc-600 group-hover:text-amber-400 transition-colors mb-1" />
+                      <span className="text-[10px] text-zinc-400 font-mono group-hover:text-zinc-200">
+                        Ranura {slotIdx + 1}
+                      </span>
+                      <span className="text-[9px] text-amber-400/80 mt-0.5">
+                        + Asignar figura
+                      </span>
                     </div>
                   );
                 })}
               </div>
-            )}
+            </div>
+
+            {/* Colección del Usuario con Pestañas y Cuadrícula Densa */}
+            <div className="bg-[#121216]/90 backdrop-blur-md border border-zinc-800 rounded-xl p-5 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
+                {/* Tabs for Owned, Ordered, Wished */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => setActiveTab('owned')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                      activeTab === 'owned'
+                        ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
+                        : 'text-zinc-400 hover:text-zinc-200 bg-zinc-900/60'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Owned ({collectionStats.totalOwned})</span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab('ordered')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                      activeTab === 'ordered'
+                        ? 'bg-sky-500 text-black shadow-md shadow-sky-500/20'
+                        : 'text-zinc-400 hover:text-zinc-200 bg-zinc-900/60'
+                    }`}
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Ordered ({collectionStats.totalOrdered})</span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab('wished')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                      activeTab === 'wished'
+                        ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
+                        : 'text-zinc-400 hover:text-zinc-200 bg-zinc-900/60'
+                    }`}
+                  >
+                    <Heart className="w-3.5 h-3.5" />
+                    <span>Wished ({collectionStats.totalWished})</span>
+                  </button>
+                </div>
+
+                {/* Quick filter input */}
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500" />
+                  <input
+                    type="text"
+                    placeholder="Filtrar figuras..."
+                    value={collectionFilter}
+                    onChange={(e) => setCollectionFilter(e.target.value)}
+                    className="w-full sm:w-44 pl-8 pr-2.5 py-1 rounded-md bg-zinc-900/80 border border-zinc-700/80 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Cuadrícula densa de miniaturas compactas (grid-cols-6 sm:grid-cols-8 gap-2) */}
+              {displayedFigures.length === 0 ? (
+                <div className="py-12 text-center text-zinc-500 text-xs">
+                  <p>No hay artículos en esta categoría.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+                  {displayedFigures.map(({ item, fig }) => {
+                    if (!fig) return null;
+
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => onOpenFigure(fig.id)}
+                        className="group relative aspect-square rounded-md overflow-hidden bg-zinc-900 border border-zinc-800/80 hover:border-amber-500/80 cursor-pointer transition-all shadow select-none"
+                      >
+                        <img
+                          src={fig.image}
+                          alt={fig.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+
+                        {/* Dark hover overlay with key info */}
+                        <div className="absolute inset-0 bg-black/90 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex flex-col justify-between text-left z-20">
+                          <div>
+                            <span className="text-[9px] font-mono text-amber-400 uppercase leading-none block">
+                              {fig.scale}
+                            </span>
+                            <p className="text-[10px] font-bold text-zinc-100 line-clamp-2 mt-0.5 leading-tight">
+                              {fig.character}
+                            </p>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold text-amber-400 block truncate">
+                            ¥{fig.priceJPY.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-        )}
+
+          {/* ================= COLUMNA LATERAL (35% / 4 cols) ================= */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Panel de Estadísticas (Total figuras y valor estimado) */}
+            <div className="bg-[#121216]/90 backdrop-blur-md border border-zinc-800 rounded-xl p-5 shadow-xl space-y-4">
+              <h2 className="text-sm font-bold text-zinc-100 border-b border-zinc-800/80 pb-2.5">
+                Estadísticas de la Colección
+              </h2>
+
+              <div className="space-y-3 text-xs">
+                {/* Total count */}
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                  <span className="text-zinc-400">Total en Colección</span>
+                  <span className="font-mono font-bold text-zinc-100 text-sm">
+                    {collectionStats.totalOwned + collectionStats.totalOrdered} figuras
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2 rounded bg-zinc-900/60 border border-zinc-800/80">
+                    <span className="text-[10px] font-mono text-zinc-400 block">Poseídas</span>
+                    <span className="font-mono font-bold text-emerald-400 text-sm block mt-0.5">
+                      {collectionStats.totalOwned}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded bg-zinc-900/60 border border-zinc-800/80">
+                    <span className="text-[10px] font-mono text-zinc-400 block">En camino</span>
+                    <span className="font-mono font-bold text-sky-400 text-sm block mt-0.5">
+                      {collectionStats.totalOrdered}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded bg-zinc-900/60 border border-zinc-800/80">
+                    <span className="text-[10px] font-mono text-zinc-400 block">Deseadas</span>
+                    <span className="font-mono font-bold text-amber-400 text-sm block mt-0.5">
+                      {collectionStats.totalWished}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Estimated Value */}
+                <div className="p-3 rounded-lg bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900/80 border border-amber-500/30 space-y-1">
+                  <span className="text-[10px] uppercase font-mono text-amber-400 font-bold block">
+                    Valor Monetario Estimado
+                  </span>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-lg font-mono font-black text-amber-400">
+                      ¥{collectionStats.totalValueJPY.toLocaleString()} JPY
+                    </span>
+                    <span className="text-xs font-mono text-zinc-300">
+                      ${collectionStats.totalValueUSD.toLocaleString()} USD
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 leading-tight pt-1">
+                    Calculado en base a precios oficiales y adquisiciones de figuras poseídas.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel de "Fotos subidas por el usuario" (Cuadrícula compacta de 3 columnas) */}
+            <div className="bg-[#121216]/90 backdrop-blur-md border border-zinc-800 rounded-xl p-5 shadow-xl space-y-3.5">
+              <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-amber-400" />
+                  <h2 className="text-sm font-bold text-zinc-100">
+                    Fotos del Usuario ({myPhotos.length})
+                  </h2>
+                </div>
+              </div>
+
+              {/* Compact 3-column photo grid */}
+              {myPhotos.length === 0 ? (
+                <div className="py-8 text-center text-zinc-500 text-xs space-y-1">
+                  <p>Aún no has subido fotografías reales.</p>
+                  <p className="text-[11px] text-zinc-400">
+                    Comparte fotos desde la ficha de cualquier figura para ganar 100 PTS.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {myPhotos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      onClick={() => onOpenFigure(photo.figureId)}
+                      className="group relative aspect-square rounded-md overflow-hidden bg-zinc-900 border border-zinc-800/80 hover:border-amber-500/80 cursor-pointer transition-all shadow"
+                    >
+                      <img
+                        src={photo.photoUrl}
+                        alt={photo.caption}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex flex-col justify-end text-left text-[9px] text-zinc-200">
+                        <p className="line-clamp-2 leading-tight font-medium">
+                          {photo.caption}
+                        </p>
+                        <span className="text-amber-400 font-mono mt-0.5 flex items-center gap-0.5">
+                          ❤️ {photo.likes}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

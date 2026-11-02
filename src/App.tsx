@@ -62,7 +62,13 @@ function MainAppContent() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main
+        className={`flex-1 w-full ${
+          (activeTab === 'profile' || activeTab === 'inventory') && !selectedFigureId
+            ? ''
+            : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'
+        }`}
+      >
         {/* Dedicated Full-Screen Technical Sheet (PROHIBITED to use cramped modal) */}
         {selectedFigureId ? (
           <FigureDetailView
