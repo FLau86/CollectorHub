@@ -4,20 +4,15 @@ import {
   Star,
   ThumbsUp,
   Image as ImageIcon,
-  Share2,
   Trash2,
-  Edit,
-  ShieldCheck,
   CheckCircle2,
   Clock,
   Heart,
   Plus,
-  ExternalLink,
-  MessageSquare,
-  Sparkles,
   Camera,
   Coins,
   Bookmark,
+  Sparkles,
 } from 'lucide-react';
 import { Figure, CollectionStatus } from '../types';
 import { useCollection } from '../context/CollectionContext';
@@ -53,39 +48,36 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   const figure = figures.find((f) => f.id === figureId);
   const currentStatus = getFigureStatus(figureId);
 
-  // Gallery main image
+  // Gallery main photo selection
   const [activePhoto, setActivePhoto] = useState<string>(
     figure ? figure.image : ''
   );
 
-  // New review form
+  // Review form states
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewComment, setReviewComment] = useState<string>('');
   const [showReviewSuccess, setShowReviewSuccess] = useState<boolean>(false);
 
-  // Upload user photo modal
+  // Upload user photo modal states
   const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
   const [photoUrlInput, setPhotoUrlInput] = useState<string>('');
   const [photoCaptionInput, setPhotoCaptionInput] = useState<string>('');
 
-  // Custom list creation
-  const [newCustomListName, setNewCustomListName] = useState<string>('');
-
   if (!figure) {
     return (
-      <div className="py-20 text-center">
-        <p className="text-zinc-400">Figura no encontrada.</p>
+      <div className="py-20 text-center rounded-xl bg-[#121216] border border-zinc-800 p-8 max-w-md mx-auto">
+        <p className="text-zinc-400 text-sm">Artículo no encontrado en la base de datos.</p>
         <button
           onClick={onBack}
-          className="mt-4 px-4 py-2 rounded bg-amber-500 text-black font-semibold text-xs"
+          className="mt-4 px-4 py-2 rounded-lg bg-amber-500 text-black font-semibold text-xs"
         >
-          Volver al catálogo
+          Volver al Catálogo
         </button>
       </div>
     );
   }
 
-  // Related figures (RF-14: same franchise or character)
+  // Related figures (same franchise or character)
   const relatedFigures = figures
     .filter(
       (f) =>
@@ -95,12 +87,12 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
     )
     .slice(0, 4);
 
-  // Filter reviews for this figure, sorted by helpfulVotes desc (RF-35)
+  // Reviews for this figure sorted by helpfulVotes desc
   const figureReviews = reviews
     .filter((r) => r.figureId === figure.id)
     .sort((a, b) => b.helpfulVotes - a.helpfulVotes);
 
-  // Filter user photos for this figure (RF-37)
+  // Community user photos for this figure
   const figurePhotos = userPhotos.filter((p) => p.figureId === figure.id);
 
   // Handle Review submission
@@ -121,7 +113,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
       figure.id,
       figure.name,
       photoUrlInput.trim(),
-      photoCaptionInput.trim() || 'Fotografía de mi colección privada.'
+      photoCaptionInput.trim() || 'Fotografía de mi colección.'
     );
     setPhotoUrlInput('');
     setPhotoCaptionInput('');
@@ -129,54 +121,54 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Top Breadcrumb & Back Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
+    <div className="space-y-5 max-w-7xl mx-auto pb-12">
+      {/* Barra Superior con botón para regresar al catálogo y migas de pan */}
+      <div className="flex items-center justify-between pb-3 border-b border-zinc-800/80">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-amber-400 transition-colors"
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#121216] border border-zinc-800 text-xs font-semibold text-zinc-300 hover:text-amber-400 hover:border-amber-500/50 transition-all shadow-sm"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Volver al Catálogo
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Volver al Catálogo</span>
         </button>
 
         <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono">
-          <span>{figure.franchise}</span>
+          <span className="text-zinc-400">{figure.franchise}</span>
           <span>/</span>
-          <span className="text-zinc-200">{figure.character}</span>
+          <span className="text-zinc-200 font-medium truncate max-w-xs">{figure.character}</span>
         </div>
       </div>
 
-      {/* DEDICATED FULL-SCREEN 2-COLUMN VIEW (60% / 40%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* ================= LEFT COLUMN (60% / 7 cols) ================= */}
-        <div className="lg:col-span-7 space-y-8">
-          {/* Official Gallery */}
-          <div className="space-y-3">
-            <div className="aspect-[4/3] rounded-xl overflow-hidden bg-[#121216] border border-zinc-800 relative shadow-2xl">
+      {/* DISTRIBUCIÓN EQUILIBRADA A DOS COLUMNAS (60% / 40%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* ================= COLUMNA IZQUIERDA (60% / 7 cols) ================= */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Galería Oficial: Imagen Principal y Carrusel Inferior de Miniaturas */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-4 space-y-3 shadow-md">
+            <div className="h-80 sm:h-96 w-full rounded-lg overflow-hidden bg-zinc-950/70 border border-zinc-800/80 flex items-center justify-center p-3 relative shadow-inner">
               <img
                 src={activePhoto || figure.image}
                 alt={figure.name}
-                className="w-full h-full object-contain p-2"
+                className="w-full h-full object-contain"
               />
-              <div className="absolute top-3 left-3 flex items-center gap-2">
-                <span className="px-2 py-1 rounded bg-black/80 backdrop-blur-md border border-zinc-700 text-amber-400 font-mono text-xs font-bold">
+              <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded bg-black/85 backdrop-blur-md border border-zinc-700 text-amber-400 font-mono text-[11px] font-bold">
                   {figure.category}
                 </span>
-                <span className="px-2 py-1 rounded bg-black/80 backdrop-blur-md border border-zinc-700 text-zinc-200 font-mono text-xs">
+                <span className="px-2 py-0.5 rounded bg-black/85 backdrop-blur-md border border-zinc-700 text-zinc-300 font-mono text-[11px]">
                   {figure.scale}
                 </span>
               </div>
             </div>
 
-            {/* Gallery Thumbnails */}
+            {/* Carrusel inferior de miniaturas oficiales */}
             {figure.gallery && figure.gallery.length > 1 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-2">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {figure.gallery.map((imgUrl, idx) => (
                   <button
                     key={idx}
                     onClick={() => setActivePhoto(imgUrl)}
-                    className={`w-16 h-16 rounded-lg overflow-hidden border flex-shrink-0 bg-[#121216] transition-all ${
+                    className={`w-14 h-14 rounded-md overflow-hidden border flex-shrink-0 bg-zinc-900 transition-all ${
                       (activePhoto || figure.image) === imgUrl
                         ? 'border-amber-500 ring-2 ring-amber-500/30'
                         : 'border-zinc-800 opacity-60 hover:opacity-100'
@@ -184,7 +176,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                   >
                     <img
                       src={imgUrl}
-                      alt={`Thumb ${idx}`}
+                      alt={`Miniatura ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -193,131 +185,100 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
             )}
           </div>
 
-          {/* Structured Technical Sheet */}
-          <div className="rounded-xl bg-[#121216] border border-zinc-800/80 p-5 space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-zinc-800/80 pb-3">
-              <div>
-                <span className="text-xs font-mono text-amber-500 font-bold uppercase tracking-wider">
-                  Ficha Técnica Oficial
-                </span>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-zinc-100 mt-0.5 leading-snug">
-                  {figure.name}
-                </h1>
-                <p className="text-sm text-zinc-400 mt-1">
-                  {figure.character} —{' '}
-                  <span className="text-zinc-300 font-medium">{figure.franchise}</span>
-                </p>
-              </div>
-
-              <div className="text-right flex-shrink-0">
-                <span className="text-xs text-zinc-400 block font-mono">Precio Base (JPY)</span>
-                <span className="text-xl font-mono font-bold text-amber-400">
-                  ¥{figure.priceJPY.toLocaleString()}
-                </span>
-                <span className="text-[11px] text-zinc-400 block font-mono">
-                  (~${Math.round(figure.priceJPY / 150)} USD)
-                </span>
-              </div>
+          {/* Ficha Técnica en Tabla Clave-Valor Compacta */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-5 space-y-3.5 shadow-md">
+            <div className="border-b border-zinc-800/80 pb-3">
+              <span className="text-[10px] font-mono text-amber-500 font-bold uppercase tracking-wider block">
+                Especificaciones Oficiales
+              </span>
+              <h1 className="text-lg sm:text-xl font-bold text-zinc-100 leading-snug mt-0.5">
+                {figure.name}
+              </h1>
             </div>
 
-            {/* Specification Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Fabricante
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5">
-                  {figure.manufacturer}
+            <div className="border border-zinc-800/80 rounded-lg overflow-hidden divide-y divide-zinc-800/80 text-xs">
+              <div className="grid grid-cols-3 p-2.5 bg-zinc-900/40">
+                <span className="font-mono text-zinc-400">Franquicia</span>
+                <span className="col-span-2 text-zinc-200 font-medium">{figure.franchise}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5">
+                <span className="font-mono text-zinc-400">Personaje</span>
+                <span className="col-span-2 text-zinc-200 font-medium">{figure.character}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5 bg-zinc-900/40">
+                <span className="font-mono text-zinc-400">Fabricante</span>
+                <span className="col-span-2 text-zinc-200 font-medium">{figure.manufacturer}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5">
+                <span className="font-mono text-zinc-400">Escala</span>
+                <span className="col-span-2 text-zinc-200 font-medium">{figure.scale}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5 bg-zinc-900/40">
+                <span className="font-mono text-zinc-400">Dimensiones</span>
+                <span className="col-span-2 text-zinc-200 font-medium">{figure.dimensions || 'H=240mm (Estándar)'}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5">
+                <span className="font-mono text-zinc-400">Fecha de Salida</span>
+                <span className="col-span-2 text-zinc-200 font-mono font-medium">{figure.releaseDate}</span>
+              </div>
+
+              <div className="grid grid-cols-3 p-2.5 bg-zinc-900/40">
+                <span className="font-mono text-zinc-400">Precio en JPY</span>
+                <span className="col-span-2 font-mono font-bold text-amber-400 text-sm">
+                  ¥{figure.priceJPY.toLocaleString()} <span className="text-[11px] text-zinc-400 font-normal">(~${Math.round(figure.priceJPY / 150)} USD)</span>
                 </span>
               </div>
 
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Escala
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5">
-                  {figure.scale}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Fecha de Lanzamiento
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5">
-                  {figure.releaseDate}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Escultor
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5 truncate">
-                  {figure.sculptor || 'No especificado'}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Dimensiones
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5 truncate">
-                  {figure.dimensions || 'Estándar'}
-                </span>
-              </div>
-
-              <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80">
-                <span className="text-[10px] uppercase font-mono text-zinc-400 block">
-                  Materiales
-                </span>
-                <span className="font-semibold text-zinc-200 block mt-0.5">
-                  {figure.material || 'PVC, ABS'}
-                </span>
-              </div>
+              {figure.sculptor && (
+                <div className="grid grid-cols-3 p-2.5">
+                  <span className="font-mono text-zinc-400">Escultor</span>
+                  <span className="col-span-2 text-zinc-200 font-medium">{figure.sculptor}</span>
+                </div>
+              )}
 
               {figure.janBarcode && (
-                <div className="p-2.5 rounded bg-zinc-900/60 border border-zinc-800/80 sm:col-span-3 flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-mono text-zinc-400">
-                    Código de Barras JAN / EAN
-                  </span>
-                  <span className="font-mono text-xs text-amber-400 tracking-wider">
-                    {figure.janBarcode}
-                  </span>
+                <div className="grid grid-cols-3 p-2.5 bg-zinc-900/40">
+                  <span className="font-mono text-zinc-400">Código JAN</span>
+                  <span className="col-span-2 font-mono text-zinc-300">{figure.janBarcode}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Community Reviews Wall (RF-33, RF-34, RF-35, RF-36) */}
-          <div className="rounded-xl bg-[#121216] border border-zinc-800/80 p-5 space-y-5">
+          {/* Sección Inferior de Reseñas de la Comunidad */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-5 space-y-4 shadow-md">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
               <div className="flex items-center gap-2">
-                <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-                <h3 className="text-base font-bold text-zinc-100">
-                  Reseñas de Coleccionistas ({figureReviews.length})
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <h3 className="text-sm font-bold text-zinc-100">
+                  Reseñas de la Comunidad ({figureReviews.length})
                 </h3>
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-400 bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">
-                <span>Promedio: {figure.rating} / 5.0</span>
-              </div>
+              <span className="text-xs font-mono font-bold text-amber-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                Promedio: {figure.rating} / 5.0
+              </span>
             </div>
 
-            {/* Write Review Form */}
+            {/* Formulario de reseña */}
             {user ? (
-              <form onSubmit={handleSubmitReview} className="space-y-3 p-4 rounded-lg bg-zinc-900/60 border border-zinc-800">
+              <form onSubmit={handleSubmitReview} className="space-y-3 p-3.5 rounded-lg bg-zinc-900/50 border border-zinc-800 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-zinc-200">
-                    Escribe tu opinión de coleccionista (+100 PTS)
+                  <span className="font-medium text-zinc-200">
+                    Tu opinión de coleccionista (+100 PTS):
                   </span>
-                  {/* Star Rating Picker */}
+                  {/* Selector de estrellas */}
                   <div className="flex items-center gap-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         type="button"
                         key={star}
                         onClick={() => setReviewRating(star)}
-                        className="p-1 focus:outline-none"
+                        className="p-0.5 focus:outline-none"
                       >
                         <Star
                           className={`w-4 h-4 ${
@@ -332,72 +293,66 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 </div>
 
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Comenta sobre la fidelidad de la escultura, calidad de pintura, estabilidad de la base o detalles de embalaje..."
-                  className="w-full p-2.5 rounded bg-[#121216] border border-zinc-800 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500/60"
+                  placeholder="Comenta sobre la escultura, acabado de pintura o estabilidad..."
+                  className="w-full p-2 rounded bg-[#121216] border border-zinc-800 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
                   required
                 />
 
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-zinc-400">
-                    Se publicará con tu cuenta <strong className="text-zinc-300">{user.displayName}</strong>
+                    Por <strong className="text-zinc-300">{user.displayName}</strong>
                   </span>
                   <button
                     type="submit"
-                    className="px-4 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition-colors shadow-sm"
+                    className="px-3.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs transition-colors shadow-sm"
                   >
-                    Publicar Reseña
+                    Publicar
                   </button>
                 </div>
 
                 {showReviewSuccess && (
                   <p className="text-xs text-emerald-400 font-mono mt-1 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> ¡Reseña publicada! +100 puntos acreditados a tu cuenta.
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Reseña publicada (+100 puntos añadidos).
                   </p>
                 )}
               </form>
             ) : (
-              <p className="text-xs text-zinc-400 bg-zinc-900/50 p-3 rounded border border-zinc-800">
-                Inicia sesión para publicar tu reseña de esta figura y ganar puntos.
+              <p className="text-xs text-zinc-400 bg-zinc-900/40 p-3 rounded border border-zinc-800">
+                Inicia sesión para publicar tu reseña de este artículo.
               </p>
             )}
 
-            {/* Reviews List */}
-            <div className="space-y-3.5">
+            {/* Lista de reseñas con botón "Marcar como útil" */}
+            <div className="space-y-3">
               {figureReviews.length === 0 ? (
-                <p className="text-xs text-zinc-400 py-4 text-center">
-                  Aún no hay reseñas registradas para esta figura. ¡Sé el primero en compartir tu experiencia!
+                <p className="text-xs text-zinc-400 py-3 text-center">
+                  Aún no hay reseñas registradas para esta figura.
                 </p>
               ) : (
                 figureReviews.map((rev) => {
-                  const isAuthor = user?.uid === rev.userId;
                   const hasUpvoted = user && rev.helpfulUserIds?.includes(user.uid);
+                  const isAuthor = user?.uid === rev.userId;
 
                   return (
                     <div
                       key={rev.id}
-                      className="p-3.5 rounded-lg bg-zinc-900/40 border border-zinc-800 space-y-2.5"
+                      className="p-3 rounded-lg bg-zinc-900/40 border border-zinc-800/80 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2">
                           <img
                             src={rev.userAvatar}
                             alt={rev.userName}
-                            className="w-7 h-7 rounded-full object-cover border border-amber-500/20"
+                            className="w-6 h-6 rounded-full object-cover border border-amber-500/20"
                           />
-                          <div>
-                            <span className="text-xs font-semibold text-zinc-200 block leading-tight">
-                              {rev.userName}
-                            </span>
-                            <span className="text-[10px] text-zinc-400 font-mono">
-                              {rev.createdAt}
-                            </span>
-                          </div>
+                          <span className="font-semibold text-zinc-200">{rev.userName}</span>
+                          <span className="text-[10px] text-zinc-400 font-mono">{rev.createdAt}</span>
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5">
                           {[1, 2, 3, 4, 5].map((s) => (
                             <Star
                               key={s}
@@ -411,12 +366,10 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                         </div>
                       </div>
 
-                      <p className="text-xs text-zinc-300 leading-relaxed">
-                        {rev.comment}
-                      </p>
+                      <p className="text-zinc-300 leading-relaxed text-xs">{rev.comment}</p>
 
                       <div className="flex items-center justify-between pt-1.5 border-t border-zinc-800/60">
-                        {/* Helpful Button (RF-35) */}
+                        {/* Botón Marcar como útil */}
                         <button
                           onClick={() => toggleHelpfulReview(rev.id)}
                           className={`flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded transition-colors ${
@@ -424,27 +377,21 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                               ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
                               : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
                           }`}
-                          title="Marcar reseña como útil para posicionarla más alto"
+                          title="Marcar como útil para posicionarla más alto"
                         >
                           <ThumbsUp className="w-3 h-3" />
-                          <span>Útil ({rev.helpfulVotes})</span>
+                          <span>Marcar como útil ({rev.helpfulVotes})</span>
                         </button>
 
-                        {/* Author delete or Admin moderation (RF-34, RF-36) */}
-                        <div className="flex items-center gap-2">
-                          {(isAuthor || user?.role === 'admin') && (
-                            <button
-                              onClick={() => deleteReview(rev.id)}
-                              className="text-zinc-400 hover:text-red-400 text-xs flex items-center gap-1 p-1 rounded hover:bg-zinc-800"
-                              title={user?.role === 'admin' ? 'Eliminar como Administrador' : 'Borrar mi reseña'}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span className="text-[10px]">
-                                {user?.role === 'admin' && !isAuthor ? 'Moderar' : 'Borrar'}
-                              </span>
-                            </button>
-                          )}
-                        </div>
+                        {(isAuthor || user?.role === 'admin') && (
+                          <button
+                            onClick={() => deleteReview(rev.id)}
+                            className="text-zinc-500 hover:text-red-400 p-1 rounded"
+                            title="Eliminar reseña"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -454,15 +401,15 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
           </div>
         </div>
 
-        {/* ================= RIGHT COLUMN (40% / 5 cols) ================= */}
+        {/* ================= COLUMNA DERECHA (40% / 5 cols) ================= */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Quick Collection Action Box (RF-18, RF-19, RF-20, RF-21) */}
-          <div className="rounded-xl bg-[#121216] border border-zinc-800/80 p-5 space-y-4 shadow-xl">
+          {/* Panel de Estado de Colección (Owned, Ordered, Wished) */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-5 space-y-3.5 shadow-md">
             <span className="text-xs font-mono text-amber-500 font-bold uppercase tracking-wider block">
-              Gestión de Colección Personal
+              Mi Estado de Colección
             </span>
 
-            {/* 3 Instant State Buttons with 1-click transition (RF-21) */}
+            {/* Botones directos con conexión inmediata a CollectionContext */}
             <div className="grid grid-cols-3 gap-2">
               <button
                 onClick={() =>
@@ -470,12 +417,12 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 }
                 className={`py-2.5 px-2 rounded-lg text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   currentStatus === 'owned'
-                    ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20 ring-2 ring-emerald-400'
+                    ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20 ring-2 ring-emerald-400'
                     : 'bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-emerald-950/40 hover:text-emerald-300'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Poseído (Owned)</span>
+                <span>Owned</span>
               </button>
 
               <button
@@ -484,12 +431,12 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 }
                 className={`py-2.5 px-2 rounded-lg text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   currentStatus === 'ordered'
-                    ? 'bg-sky-500 text-black shadow-lg shadow-sky-500/20 ring-2 ring-sky-400'
+                    ? 'bg-sky-500 text-black shadow-md shadow-sky-500/20 ring-2 ring-sky-400'
                     : 'bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-sky-950/40 hover:text-sky-300'
                 }`}
               >
                 <Clock className="w-4 h-4" />
-                <span>En camino (Ord)</span>
+                <span>Ordered</span>
               </button>
 
               <button
@@ -498,27 +445,27 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 }
                 className={`py-2.5 px-2 rounded-lg text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   currentStatus === 'wished'
-                    ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20 ring-2 ring-amber-400'
+                    ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20 ring-2 ring-amber-400'
                     : 'bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-amber-950/40 hover:text-amber-300'
                 }`}
               >
                 <Heart className="w-4 h-4" />
-                <span>Deseo (Wished)</span>
+                <span>Wished</span>
               </button>
             </div>
 
-            {/* Custom Sub-Lists Selector (RF-23) */}
+            {/* Listas personalizadas rápidas */}
             {user && (
-              <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+              <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
                 <span className="text-[11px] font-mono text-zinc-400 block">
-                  Asignar a Listas Personalizadas:
+                  Asignar a sub-listas:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {user.customLists.map((listName) => (
                     <button
                       key={listName}
                       onClick={() => toggleCustomListForFigure(figure.id, listName)}
-                      className="px-2 py-1 rounded bg-zinc-900 text-zinc-300 hover:text-amber-400 border border-zinc-800 text-[11px] flex items-center gap-1"
+                      className="px-2 py-0.5 rounded bg-zinc-900 text-zinc-300 hover:text-amber-400 border border-zinc-800 text-[11px] flex items-center gap-1 font-mono"
                     >
                       <Bookmark className="w-3 h-3 text-amber-500" />
                       {listName}
@@ -529,92 +476,92 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
             )}
           </div>
 
-          {/* Real Community Photos Section (RF-37) */}
-          <div className="rounded-xl bg-[#121216] border border-zinc-800/80 p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+          {/* Módulo "Fotos de la Comunidad (Experiencia Real)" */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-5 space-y-3.5 shadow-md">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
               <div className="flex items-center gap-2">
                 <Camera className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-bold text-zinc-100">
-                  Fotos de la Comunidad ({figurePhotos.length})
+                <h3 className="text-xs sm:text-sm font-bold text-zinc-100">
+                  Fotos de la Comunidad (Experiencia Real)
                 </h3>
               </div>
 
               <button
                 onClick={() => setShowUploadModal(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold shadow-sm transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold shadow-sm transition-colors"
               >
-                <Plus className="w-3.5 h-3.5" />
-                Subir mi foto (+100 PTS)
+                <Plus className="w-3 h-3" />
+                <span>Subir mi foto</span>
               </button>
             </div>
 
-            {/* Photo Upload Modal / Inline Card */}
+            {/* Modal para subir foto */}
             {showUploadModal && (
-              <form onSubmit={handleUploadPhoto} className="p-3.5 rounded-lg bg-zinc-900 border border-amber-500/40 space-y-2.5">
-                <span className="text-xs font-semibold text-zinc-200 block">
-                  Compartir foto real de tu figura
+              <form onSubmit={handleUploadPhoto} className="p-3 rounded-lg bg-zinc-900 border border-amber-500/40 space-y-2 text-xs">
+                <span className="font-semibold text-zinc-200 block">
+                  Compartir fotografía de tu figura (+100 PTS)
                 </span>
                 <input
                   type="url"
-                  placeholder="URL de la imagen (ej: https://...)"
+                  placeholder="URL de la imagen (https://...)"
                   value={photoUrlInput}
                   onChange={(e) => setPhotoUrlInput(e.target.value)}
-                  className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
                   required
                 />
                 <input
                   type="text"
-                  placeholder="Pie de foto / iluminación de vitrina..."
+                  placeholder="Comentario sobre iluminación o vitrina..."
                   value={photoCaptionInput}
                   onChange={(e) => setPhotoCaptionInput(e.target.value)}
-                  className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
+                  className="w-full p-2 rounded bg-[#121216] border border-zinc-700 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-500"
                 />
                 <div className="flex items-center justify-end gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setShowUploadModal(false)}
-                    className="px-3 py-1 rounded text-xs text-zinc-400 hover:text-white"
+                    className="px-2.5 py-1 rounded text-zinc-400 hover:text-white"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 rounded bg-amber-500 text-black font-semibold text-xs"
+                    className="px-3 py-1 rounded bg-amber-500 text-black font-semibold"
                   >
-                    Publicar Foto
+                    Publicar
                   </button>
                 </div>
               </form>
             )}
 
-            {/* Photos Grid */}
+            {/* Cuadrícula de fotos reales subidas por otros usuarios */}
             {figurePhotos.length === 0 ? (
-              <p className="text-xs text-zinc-400 py-4 text-center">
-                Aún no hay fotos de usuarios subidas para esta figura.
+              <p className="text-xs text-zinc-400 py-3 text-center">
+                Aún no hay fotos de usuarios subidas para este artículo.
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 {figurePhotos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="group relative rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800"
+                    className="group relative aspect-square rounded-lg overflow-hidden bg-zinc-900 border border-zinc-800 shadow-sm"
                   >
                     <img
                       src={photo.photoUrl}
                       alt={photo.caption}
-                      className="w-full aspect-square object-cover group-hover:scale-105 transition-transform"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent p-2 flex flex-col justify-end text-left">
-                      <p className="text-[11px] text-zinc-200 line-clamp-2 leading-snug">
+                    <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 flex flex-col justify-end text-left text-[10px] text-zinc-200">
+                      <p className="line-clamp-2 leading-tight">
                         {photo.caption}
                       </p>
-                      <div className="flex items-center justify-between mt-1 text-[10px] text-zinc-400 font-mono">
-                        <span>@{photo.userName}</span>
+                      <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-400">
+                        <span className="truncate">@{photo.userName}</span>
                         <button
                           onClick={() => toggleLikePhoto(photo.id)}
-                          className="flex items-center gap-1 text-amber-400 hover:scale-110 transition-transform"
+                          className="flex items-center gap-0.5 text-amber-400 hover:scale-110"
                         >
-                          <Heart className="w-3 h-3 fill-amber-400" />
+                          <Heart className="w-2.5 h-2.5 fill-amber-400" />
                           <span>{photo.likes}</span>
                         </button>
                       </div>
@@ -625,11 +572,11 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
             )}
           </div>
 
-          {/* Related Figures (RF-14: same franchise / character) */}
-          <div className="rounded-xl bg-[#121216] border border-zinc-800/80 p-5 space-y-4">
-            <h3 className="text-sm font-bold text-zinc-100 flex items-center gap-2">
+          {/* Carrusel o lista compacta de Figuras Relacionadas */}
+          <div className="bg-[#121216] border border-zinc-800/80 rounded-xl p-5 space-y-3.5 shadow-md">
+            <h3 className="text-xs sm:text-sm font-bold text-zinc-100 flex items-center gap-1.5 border-b border-zinc-800/80 pb-2.5">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              Artículos Relacionados ({figure.franchise})
+              <span>Figuras Relacionadas ({figure.franchise})</span>
             </h3>
 
             {relatedFigures.length === 0 ? (
@@ -637,23 +584,23 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 No hay otras figuras registradas de esta franquicia aún.
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {relatedFigures.map((rel) => (
                   <div
                     key={rel.id}
                     onClick={() => onSelectRelatedFigure(rel.id)}
-                    className="group p-2 rounded-lg bg-zinc-900/60 border border-zinc-800 hover:border-amber-500/50 flex items-center gap-3 cursor-pointer transition-colors"
+                    className="group p-2 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-amber-500/60 flex items-center gap-3 cursor-pointer transition-colors"
                   >
                     <img
                       src={rel.image}
                       alt={rel.name}
-                      className="w-12 h-12 rounded object-cover bg-zinc-800 flex-shrink-0"
+                      className="w-11 h-11 rounded object-cover bg-zinc-800 flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <h4 className="text-xs font-semibold text-zinc-200 truncate group-hover:text-amber-400">
                         {rel.character}
                       </h4>
-                      <p className="text-[11px] text-zinc-400 truncate font-mono">
+                      <p className="text-[10px] text-zinc-400 truncate font-mono">
                         {rel.scale} • {rel.manufacturer}
                       </p>
                       <span className="text-xs font-mono font-bold text-amber-400">

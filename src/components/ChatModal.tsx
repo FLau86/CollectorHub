@@ -78,7 +78,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
             <div className="py-12 text-center text-zinc-500 text-xs">
               <p>Inicia la conversación para consultar detalles de envío o medios de pago.</p>
               <p className="text-[11px] text-zinc-600 mt-1">
-                Canal cifrado y protegido por NipponVault.
+                Canal cifrado y protegido por CollectorHub.
               </p>
             </div>
           ) : (

@@ -71,13 +71,13 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 1. Figures
   const [figures, setFigures] = useState<Figure[]>(() => {
-    const saved = localStorage.getItem('nipponvault_figures');
+    const saved = localStorage.getItem('collectorhub_figures') || localStorage.getItem('nipponvault_figures');
     return saved ? JSON.parse(saved) : INITIAL_FIGURES;
   });
 
   // 2. Collection Items (Owned, Ordered, Wished)
   const [collectionItems, setCollectionItems] = useState<UserCollectionItem[]>(() => {
-    const saved = localStorage.getItem('nipponvault_collection');
+    const saved = localStorage.getItem('collectorhub_collection') || localStorage.getItem('nipponvault_collection');
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -135,25 +135,25 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 3. Marketplace Listings
   const [listings, setListings] = useState<MarketplaceListing[]>(() => {
-    const saved = localStorage.getItem('nipponvault_listings');
+    const saved = localStorage.getItem('collectorhub_listings') || localStorage.getItem('nipponvault_listings');
     return saved ? JSON.parse(saved) : INITIAL_LISTINGS;
   });
 
   // 4. Reviews
   const [reviews, setReviews] = useState<Review[]>(() => {
-    const saved = localStorage.getItem('nipponvault_reviews');
+    const saved = localStorage.getItem('collectorhub_reviews') || localStorage.getItem('nipponvault_reviews');
     return saved ? JSON.parse(saved) : INITIAL_REVIEWS;
   });
 
   // 5. User Photos
   const [userPhotos, setUserPhotos] = useState<UserPhoto[]>(() => {
-    const saved = localStorage.getItem('nipponvault_user_photos');
+    const saved = localStorage.getItem('collectorhub_user_photos') || localStorage.getItem('nipponvault_user_photos');
     return saved ? JSON.parse(saved) : INITIAL_USER_PHOTOS;
   });
 
   // 6. Chats
   const [chats, setChats] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('nipponvault_chats');
+    const saved = localStorage.getItem('collectorhub_chats') || localStorage.getItem('nipponvault_chats');
     if (saved) return JSON.parse(saved);
     return [
       {
@@ -173,7 +173,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 7. Wishlist Alerts (RF-30)
   const [wishlistAlerts, setWishlistAlerts] = useState<WishlistAlert[]>(() => {
-    const saved = localStorage.getItem('nipponvault_wishlist_alerts');
+    const saved = localStorage.getItem('collectorhub_wishlist_alerts') || localStorage.getItem('nipponvault_wishlist_alerts');
     if (saved) return JSON.parse(saved);
     return [
       {
@@ -191,31 +191,31 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Sync state changes to localStorage
   useEffect(() => {
-    localStorage.setItem('nipponvault_figures', JSON.stringify(figures));
+    localStorage.setItem('collectorhub_figures', JSON.stringify(figures));
   }, [figures]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_collection', JSON.stringify(collectionItems));
+    localStorage.setItem('collectorhub_collection', JSON.stringify(collectionItems));
   }, [collectionItems]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_listings', JSON.stringify(listings));
+    localStorage.setItem('collectorhub_listings', JSON.stringify(listings));
   }, [listings]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_reviews', JSON.stringify(reviews));
+    localStorage.setItem('collectorhub_reviews', JSON.stringify(reviews));
   }, [reviews]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_user_photos', JSON.stringify(userPhotos));
+    localStorage.setItem('collectorhub_user_photos', JSON.stringify(userPhotos));
   }, [userPhotos]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_chats', JSON.stringify(chats));
+    localStorage.setItem('collectorhub_chats', JSON.stringify(chats));
   }, [chats]);
 
   useEffect(() => {
-    localStorage.setItem('nipponvault_wishlist_alerts', JSON.stringify(wishlistAlerts));
+    localStorage.setItem('collectorhub_wishlist_alerts', JSON.stringify(wishlistAlerts));
   }, [wishlistAlerts]);
 
   // Set collection status (RF-18, RF-19, RF-20, RF-21)

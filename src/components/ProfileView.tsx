@@ -121,7 +121,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
 
               <p className="text-xs text-zinc-300 max-w-xl leading-relaxed line-clamp-2">
-                {user.bio || 'Coleccionista activo en la base de datos de NipponVault.'}
+                {user.bio || 'Coleccionista activo en la base de datos de CollectorHub.'}
               </p>
 
               <div className="flex items-center gap-4 text-[11px] text-zinc-400 font-mono pt-1">

@@ -123,10 +123,10 @@ function MainAppContent() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded bg-amber-500 flex items-center justify-center font-mono font-bold text-black text-[10px]">
-              NV
+              CH
             </div>
             <span className="font-semibold text-zinc-300">
-              Nippon<span className="text-amber-500">Vault</span> Archive
+              Collector<span className="text-amber-500">Hub</span> Archive
             </span>
             <span className="text-zinc-600">|</span>
             <span className="text-[11px] font-mono">

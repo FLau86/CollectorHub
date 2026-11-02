@@ -49,10 +49,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
         <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center font-mono font-bold text-black text-xs">
-              NV
+              CH
             </div>
             <h3 className="text-sm font-bold text-zinc-100">
-              {mode === 'login' && 'Iniciar Sesión en NipponVault'}
+              {mode === 'login' && 'Iniciar Sesión en CollectorHub'}
               {mode === 'register' && 'Crear Cuenta de Coleccionista'}
               {mode === 'reset' && 'Recuperar Contraseña'}
             </h3>

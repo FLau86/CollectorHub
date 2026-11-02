@@ -57,12 +57,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2.5 group text-left"
           >
             <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-              <span className="font-extrabold text-black text-sm tracking-wider font-mono">NV</span>
+              <span className="font-extrabold text-black text-sm tracking-wider font-mono">CH</span>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-zinc-100 tracking-tight text-base group-hover:text-amber-400 transition-colors">
-                  Nippon<span className="text-amber-500">Vault</span>
+                  Collector<span className="text-amber-500">Hub</span>
                 </span>
                 <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-amber-400/90 border border-amber-500/30">
                   DB
