@@ -36,7 +36,7 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
 
     const finalMainImage =
       imageUrl ||
-      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=800&auto=format&fit=crop&q=80';
+      '/images/hassan.png';
     const finalGallery =
       galleryImages.length > 0 ? galleryImages : [finalMainImage];
 

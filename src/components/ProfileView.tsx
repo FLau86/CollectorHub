@@ -96,7 +96,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       style={{
         backgroundImage: `url("${
           user.coverUrl ||
-          'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80'
+          '/images/community2.jpeg'
         }")`,
       }}
     >

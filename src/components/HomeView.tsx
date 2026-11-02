@@ -292,7 +292,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {recentListings.map((listing) => {
                 const photo =
                   listing.realPhotos?.[0] ||
-                  'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400';
+                  '/images/community2.jpeg';
 
                 return (
                   <div

@@ -72,23 +72,33 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 1. Figures
   const [figures, setFigures] = useState<Figure[]>(() => {
-    const saved = localStorage.getItem('collectorhub_figures') || localStorage.getItem('nipponvault_figures');
+    const saved = localStorage.getItem('collectorhub_figures_v2');
     if (saved) {
       try {
         const parsed: Figure[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map((f) => f.id));
-        const missing = INITIAL_FIGURES.filter((f) => !existingIds.has(f.id));
-        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        const hasUnsplash = parsed.some(
+          (f) =>
+            (f.image && f.image.includes('unsplash.com')) ||
+            (f.gallery && f.gallery.some((g) => g.includes('unsplash.com')))
+        );
+        if (!hasUnsplash && parsed.length >= INITIAL_FIGURES.length) {
+          const existingIds = new Set(parsed.map((f) => f.id));
+          const missing = INITIAL_FIGURES.filter((f) => !existingIds.has(f.id));
+          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        }
       } catch (e) {
         // fallback
       }
     }
+    // Clean old caches with unsplash URLs
+    localStorage.removeItem('collectorhub_figures');
+    localStorage.removeItem('nipponvault_figures');
     return INITIAL_FIGURES;
   });
 
   // 2. Collection Items (Owned, Ordered, Wished)
   const [collectionItems, setCollectionItems] = useState<UserCollectionItem[]>(() => {
-    const saved = localStorage.getItem('collectorhub_collection') || localStorage.getItem('nipponvault_collection');
+    const saved = localStorage.getItem('collectorhub_collection_v2');
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -105,25 +115,25 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         status: 'owned',
         addedAt: '2024-06-20',
         customLists: ['Favoritos de Fate', 'Joyas de Vitrina Principal'],
-        purchasePriceJPY: 19800,
+        purchasePriceJPY: 32000,
       },
       {
         id: 'c-2',
         userId: 'user-01',
         figureId: 'fig-003',
         status: 'owned',
-        addedAt: '2024-11-22',
+        addedAt: '2025-01-25',
         customLists: ['Joyas de Vitrina Principal'],
-        purchasePriceJPY: 25080,
+        purchasePriceJPY: 24800,
       },
       {
         id: 'c-3',
         userId: 'user-01',
-        figureId: 'fig-006',
+        figureId: 'fig-004',
         status: 'ordered',
-        addedAt: '2025-01-10',
+        addedAt: '2025-02-10',
         customLists: [],
-        purchasePriceJPY: 28600,
+        purchasePriceJPY: 42350,
       },
       {
         id: 'c-4',
@@ -146,41 +156,84 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 3. Marketplace Listings
   const [listings, setListings] = useState<MarketplaceListing[]>(() => {
-    const saved = localStorage.getItem('collectorhub_listings') || localStorage.getItem('nipponvault_listings');
-    return saved ? JSON.parse(saved) : INITIAL_LISTINGS;
-  });
-
-  // 4. Reviews
-  const [reviews, setReviews] = useState<Review[]>(() => {
-    const saved = localStorage.getItem('collectorhub_reviews') || localStorage.getItem('nipponvault_reviews');
-    return saved ? JSON.parse(saved) : INITIAL_REVIEWS;
-  });
-
-  // 5. User Photos
-  const [userPhotos, setUserPhotos] = useState<UserPhoto[]>(() => {
-    const saved = localStorage.getItem('collectorhub_user_photos') || localStorage.getItem('nipponvault_user_photos');
+    const saved = localStorage.getItem('collectorhub_listings_v2');
     if (saved) {
       try {
-        const parsed: UserPhoto[] = JSON.parse(saved);
-        const existingIds = new Set(parsed.map((p) => p.id));
-        const missing = INITIAL_USER_PHOTOS.filter((p) => !existingIds.has(p.id));
-        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        const parsed: MarketplaceListing[] = JSON.parse(saved);
+        const hasUnsplash = parsed.some(
+          (l) =>
+            (l.sellerAvatar && l.sellerAvatar.includes('unsplash.com')) ||
+            (l.realPhotos && l.realPhotos.some((p) => p.includes('unsplash.com')))
+        );
+        if (!hasUnsplash) return parsed;
       } catch (e) {
         // fallback
       }
     }
+    localStorage.removeItem('collectorhub_listings');
+    localStorage.removeItem('nipponvault_listings');
+    return INITIAL_LISTINGS;
+  });
+
+  // 4. Reviews
+  const [reviews, setReviews] = useState<Review[]>(() => {
+    const saved = localStorage.getItem('collectorhub_reviews_v2');
+    if (saved) {
+      try {
+        const parsed: Review[] = JSON.parse(saved);
+        const hasUnsplash = parsed.some(
+          (r) => r.userAvatar && r.userAvatar.includes('unsplash.com')
+        );
+        if (!hasUnsplash) return parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    localStorage.removeItem('collectorhub_reviews');
+    localStorage.removeItem('nipponvault_reviews');
+    return INITIAL_REVIEWS;
+  });
+
+  // 5. User Photos
+  const [userPhotos, setUserPhotos] = useState<UserPhoto[]>(() => {
+    const saved = localStorage.getItem('collectorhub_user_photos_v2');
+    if (saved) {
+      try {
+        const parsed: UserPhoto[] = JSON.parse(saved);
+        const hasUnsplash = parsed.some(
+          (p) =>
+            (p.userAvatar && p.userAvatar.includes('unsplash.com')) ||
+            (p.photoUrl && p.photoUrl.includes('unsplash.com'))
+        );
+        if (!hasUnsplash) {
+          const existingIds = new Set(parsed.map((p) => p.id));
+          const missing = INITIAL_USER_PHOTOS.filter((p) => !existingIds.has(p.id));
+          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        }
+      } catch (e) {
+        // fallback
+      }
+    }
+    localStorage.removeItem('collectorhub_user_photos');
+    localStorage.removeItem('nipponvault_user_photos');
     return INITIAL_USER_PHOTOS;
   });
 
   // 6. Chats
   const [chats, setChats] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('collectorhub_chats') || localStorage.getItem('nipponvault_chats');
-    if (saved) return JSON.parse(saved);
+    const saved = localStorage.getItem('collectorhub_chats_v2');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        // fallback
+      }
+    }
     return [
       {
         id: 'chat-01',
         listingId: 'list-001',
-        listingTitle: 'Altria Pendragon (Saber) - Heroic Spirit Formal Dress Ver.',
+        listingTitle: 'King Hassan (First Hassan) - 1/7 Scale Figure',
         senderId: 'user-02',
         senderName: 'AkihabaraHunter',
         receiverId: 'user-01',
@@ -194,15 +247,21 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 7. Wishlist Alerts (RF-30)
   const [wishlistAlerts, setWishlistAlerts] = useState<WishlistAlert[]>(() => {
-    const saved = localStorage.getItem('collectorhub_wishlist_alerts') || localStorage.getItem('nipponvault_wishlist_alerts');
-    if (saved) return JSON.parse(saved);
+    const saved = localStorage.getItem('collectorhub_wishlist_alerts_v2');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        // fallback
+      }
+    }
     return [
       {
         id: 'w-alert-1',
         figureId: 'fig-002',
-        figureName: 'Makima - Shibuya Scramble 1/7 Scale Figure',
+        figureName: 'Hitori Gotoh - 1/7 Scale Figure',
         listingId: 'list-002',
-        priceJPY: 39000,
+        priceJPY: 18500,
         sellerName: 'KuroganeCollector',
         createdAt: '2024-10-18',
         read: false,
@@ -212,31 +271,31 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Sync state changes to localStorage
   useEffect(() => {
-    localStorage.setItem('collectorhub_figures', JSON.stringify(figures));
+    localStorage.setItem('collectorhub_figures_v2', JSON.stringify(figures));
   }, [figures]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_collection', JSON.stringify(collectionItems));
+    localStorage.setItem('collectorhub_collection_v2', JSON.stringify(collectionItems));
   }, [collectionItems]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_listings', JSON.stringify(listings));
+    localStorage.setItem('collectorhub_listings_v2', JSON.stringify(listings));
   }, [listings]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_reviews', JSON.stringify(reviews));
+    localStorage.setItem('collectorhub_reviews_v2', JSON.stringify(reviews));
   }, [reviews]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_user_photos', JSON.stringify(userPhotos));
+    localStorage.setItem('collectorhub_user_photos_v2', JSON.stringify(userPhotos));
   }, [userPhotos]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_chats', JSON.stringify(chats));
+    localStorage.setItem('collectorhub_chats_v2', JSON.stringify(chats));
   }, [chats]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_wishlist_alerts', JSON.stringify(wishlistAlerts));
+    localStorage.setItem('collectorhub_wishlist_alerts_v2', JSON.stringify(wishlistAlerts));
   }, [wishlistAlerts]);
 
   // Set collection status (RF-18, RF-19, RF-20, RF-21)

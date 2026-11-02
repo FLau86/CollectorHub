@@ -38,8 +38,8 @@ const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
     maxSlots: 5,
     slots: [
       { slotIndex: 0, itemType: 'figure', itemId: 'fig-001' },
-      { slotIndex: 1, itemType: 'figure', itemId: 'fig-003' },
-      { slotIndex: 2, itemType: 'figure', itemId: 'fig-006' },
+      { slotIndex: 1, itemType: 'figure', itemId: 'fig-002' },
+      { slotIndex: 2, itemType: 'figure', itemId: 'fig-003' },
     ],
   },
   {
@@ -78,8 +78,8 @@ const DEFAULT_DEMO_USER: UserProfile = {
   uid: 'user-01',
   email: 'collector@collectorhub.jp',
   displayName: 'Kenshiro_Collector',
-  avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-  coverUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80',
+  avatarUrl: '/images/profilefigure.jpeg',
+  coverUrl: '/images/community2.jpeg',
   bio: 'Coleccionista de figuras escala 1/7 y 1/4 desde 2018. Enfoque en Fate Series, Evangelion y creaciones de Alter y Max Factory. Vitrinas selladas en ambiente climatizado.',
   role: 'admin', // Demo default has admin access to explore RF-15, RF-16, RF-36
   points: 850,
@@ -96,14 +96,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('collectorhub_user') || localStorage.getItem('nipponvault_user');
+    const saved = localStorage.getItem('collectorhub_user_v2');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed.avatarUrl && !parsed.avatarUrl.includes('unsplash.com')) {
+          return parsed;
+        }
       } catch (e) {
         // fallback
       }
     }
+    localStorage.removeItem('collectorhub_user');
+    localStorage.removeItem('nipponvault_user');
     return DEFAULT_DEMO_USER;
   });
   const [loading, setLoading] = useState(true);
@@ -111,9 +116,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync to local storage for quick persistence
   useEffect(() => {
     if (user) {
-      localStorage.setItem('collectorhub_user', JSON.stringify(user));
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(user));
     } else {
-      localStorage.removeItem('collectorhub_user');
+      localStorage.removeItem('collectorhub_user_v2');
     }
   }, [user]);
 
@@ -130,11 +135,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser((prev) =>
         prev
           ? {
-              ...prev,
-              loginStreak: newStreak,
-              lastLoginDate: today,
-              points: prev.points + streakBonus,
-            }
+            ...prev,
+            loginStreak: newStreak,
+            lastLoginDate: today,
+            points: prev.points + streakBonus,
+          }
           : null
       );
     }
@@ -156,8 +161,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               uid: fbUser.uid,
               email: fbUser.email || 'collector@collectorhub.jp',
               displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
-              avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-              coverUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80',
+              avatarUrl: '/images/profilefoto2.jpeg',
+              coverUrl: '/images/community2.jpeg',
               bio: 'Nuevo coleccionista en CollectorHub.',
               role: 'user',
               points: 200, // Welcome points
@@ -207,8 +212,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid: cred.user.uid,
         email,
         displayName: username || email.split('@')[0],
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-        coverUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80',
+        avatarUrl: '/images/profilefigure.jpeg',
+        coverUrl: '/images/community2.jpeg',
         bio: 'Nuevo coleccionista en CollectorHub.',
         role: 'user',
         points: 200,
@@ -231,8 +236,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         uid: `user-${Date.now()}`,
         email,
         displayName: username,
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-        coverUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=1600&auto=format&fit=crop&q=80',
+        avatarUrl: '/images/profilefigure.jpeg',
+        coverUrl: '/images/community2.jpeg',
         bio: 'Nuevo coleccionista en CollectorHub.',
         role: 'user',
         points: 200,

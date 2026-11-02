@@ -110,7 +110,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     let franchise = '';
     let manufacturer = '';
     let scale = '';
-    let defaultImage = 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600';
+    let defaultImage = '/images/hassan.png';
 
     if (creationMode === 'catalog') {
       const fig = figures.find((f) => f.id === selectedFigureId);
@@ -308,7 +308,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     title="Clic para ampliar foto real"
                   >
                     <img
-                      src={listing.realPhotos[0] || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400'}
+                      src={listing.realPhotos[0] || '/images/hassan.png'}
                       alt={listing.figureName}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
