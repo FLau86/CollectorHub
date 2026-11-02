@@ -1,0 +1,6 @@
+{
+  "name": "NipponVault - Catálogo & Marketplace de Figuras Japonesas",
+  "description": "Plataforma integral de catálogo de coleccionables y figuras japonesas, gestión de colección personal, expositores estilo Steam y marketplace C2C.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
