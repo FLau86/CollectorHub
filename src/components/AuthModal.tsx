@@ -157,7 +157,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               : mode === 'login'
               ? 'Ingresar a mi Cuenta'
               : mode === 'register'
-              ? 'Registrarme (+200 PTS de bienvenida)'
+              ? 'Registrarme (+100 PTS de bienvenida)'
               : 'Enviar Enlace de Recuperación'}
           </button>
         </form>

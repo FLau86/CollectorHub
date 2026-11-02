@@ -1,4 +1,4 @@
-import { Figure, Review, UserPhoto, MarketplaceListing } from '../types';
+import { Figure, Review, UserPhoto, MarketplaceListing, UserProfile } from '../types';
 
 export const INITIAL_FIGURES: Figure[] = [
   // 1. King Hassan - Fate/Grand Order
@@ -1063,3 +1063,112 @@ export const INITIAL_LISTINGS: MarketplaceListing[] = [
     location: 'Madrid, ES',
   },
 ];
+
+export const DEMO_COMMUNITY_USERS: Record<string, UserProfile> = {
+  'user-02': {
+    uid: 'user-02',
+    email: 'akihabara@collectorhub.jp',
+    displayName: 'AkihabaraHunter',
+    avatarUrl: '/images/profilefoto2.jpeg',
+    coverUrl: '/images/community2.jpeg',
+    bio: 'Cazador de figuras a escala 1/7 y réplicas PROPLICA. Frecuente de Mandarake Complex y AmiAmi Akihabara. Colección centrada en Fate Series y Mechas.',
+    role: 'user',
+    points: 1250,
+    loginStreak: 12,
+    lastLoginDate: '2024-11-01',
+    isPublic: true,
+    customLists: ['Favoritos de Akiba', 'Griales Type-Moon'],
+    showcases: [
+      {
+        id: 'showcase-featured',
+        type: 'featured_figures',
+        title: 'Expositor Principal de Figuras',
+        unlocked: true,
+        pointCost: 0,
+        description: 'Muestra tus 5 piezas maestras más preciadas en pedestal de honor.',
+        maxSlots: 5,
+        slots: [
+          { slotIndex: 0, itemType: 'figure', itemId: 'fig-001' },
+          { slotIndex: 1, itemType: 'figure', itemId: 'fig-004' },
+          { slotIndex: 2, itemType: 'figure', itemId: 'fig-006' },
+        ],
+      },
+      {
+        id: 'showcase-year',
+        type: 'year_top',
+        title: 'Lanzamientos del Año / Favoritos',
+        unlocked: true,
+        pointCost: 650,
+        description: 'Exhibe tus figuras favoritas adquiridas durante la temporada actual.',
+        maxSlots: 4,
+        slots: [
+          { slotIndex: 0, itemType: 'figure', itemId: 'fig-003' },
+          { slotIndex: 1, itemType: 'figure', itemId: 'fig-008' },
+        ],
+      },
+    ],
+    createdAt: '2023-01-15',
+  },
+  'user-03': {
+    uid: 'user-03',
+    email: 'kurogane@collectorhub.jp',
+    displayName: 'KuroganeCollector',
+    avatarUrl: '/images/profilefigure.jpeg',
+    coverUrl: '/images/community2.jpeg',
+    bio: 'Coleccionista particular de piezas vintage y réplicas de edición limitada. Perfil configurado en modo privado para transacciones confidenciales.',
+    role: 'user',
+    points: 620,
+    loginStreak: 3,
+    lastLoginDate: '2024-10-30',
+    isPublic: false, // Perfil privado para demostración del candado y vista restringida (RF-3)
+    customLists: ['Colección Privada'],
+    showcases: [],
+    createdAt: '2023-08-20',
+  },
+  'user-04': {
+    uid: 'user-04',
+    email: 'pod042@collectorhub.jp',
+    displayName: 'Pod042Operator',
+    avatarUrl: '/images/profilefoto2.jpeg',
+    coverUrl: '/images/community2.jpeg',
+    bio: 'Entusiasta de Bocchi the Rock!, Evangelion y Nendoroids CloverWorks. Enfoque en fotografía macro.',
+    role: 'user',
+    points: 980,
+    loginStreak: 7,
+    lastLoginDate: '2024-11-02',
+    isPublic: true,
+    customLists: ['Kessoku Band', 'Vitrinas LED'],
+    showcases: [
+      {
+        id: 'showcase-featured',
+        type: 'featured_figures',
+        title: 'Expositor Principal de Figuras',
+        unlocked: true,
+        pointCost: 0,
+        description: 'Muestra tus 5 piezas maestras más preciadas en pedestal de honor.',
+        maxSlots: 5,
+        slots: [
+          { slotIndex: 0, itemType: 'figure', itemId: 'fig-002' },
+          { slotIndex: 1, itemType: 'figure', itemId: 'fig-015' },
+        ],
+      },
+    ],
+    createdAt: '2023-11-05',
+  },
+  'user-05': {
+    uid: 'user-05',
+    email: 'denji@collectorhub.jp',
+    displayName: 'DevilHunterDenji',
+    avatarUrl: '/images/profilefigure.jpeg',
+    coverUrl: '/images/community2.jpeg',
+    bio: 'Chainsaw Man, Jujutsu Kaisen y Shonen contemporáneo. Colección en crecimiento constante.',
+    role: 'user',
+    points: 450,
+    loginStreak: 2,
+    lastLoginDate: '2024-10-28',
+    isPublic: true,
+    customLists: ['Shonen Best'],
+    showcases: [],
+    createdAt: '2024-02-14',
+  },
+};

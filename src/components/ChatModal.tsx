@@ -49,6 +49,17 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
   const messages = getMessagesForListing(listing.id);
   const isMine = user?.uid === listing.sellerId;
 
+  // Estado del flujo comercial C2C en dos pasos (RF-31, RF-32)
+  const [transactionStatus, setTransactionStatus] = useState<'active' | 'pending_confirmation' | 'sold'>(
+    listing.status === 'sold'
+      ? 'sold'
+      : listing.status === 'pending_confirmation'
+      ? 'pending_confirmation'
+      : 'active'
+  );
+  const [simulatedAsSeller, setSimulatedAsSeller] = useState(false);
+  const [hasRated, setHasRated] = useState(false);
+
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim()) return;
@@ -74,11 +85,51 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
     );
   };
 
-  // RF-31 & RF-32: Simulación de compra con reputación y asignación de puntos
-  const handleConfirmPurchase = () => {
-    if (!user || isTransacted) return;
+  // Paso 1 (Comprador): Solicitar Compra -> Pasa a Pendiente de Confirmación del Vendedor
+  const handleRequestPurchase = () => {
+    if (!user || transactionStatus !== 'active') return;
 
-    // 1. Otorgar reputación positiva al vendedor (+1 Positiva / 100%)
+    updateListingStatus(listing.id, 'pending_confirmation', user.uid, user.displayName);
+    setTransactionStatus('pending_confirmation');
+
+    sendMessage(
+      listing.id,
+      listing.figureName,
+      listing.sellerId,
+      listing.sellerName,
+      `📦 Solicitud Formal de Compra: ${user.displayName} ha solicitado adquirir esta figura por ¥${listing.priceJPY.toLocaleString()}. Estado: Pendiente de Confirmación del Vendedor.`
+    );
+  };
+
+  // Paso 2 (Vendedor): Aceptar Venta / Confirmar Trato -> Pasa a Vendido y dispara puntos
+  const handleAcceptSale = () => {
+    if (!user || transactionStatus !== 'pending_confirmation') return;
+
+    // 1. Marcar anuncio como vendido
+    updateListingStatus(listing.id, 'sold');
+    setTransactionStatus('sold');
+
+    // 2. Acreditar puntos comunitarios (RF-39)
+    addPoints(50, '¡Compra concretada en Marketplace! (+50 PTS)');
+    addPoints(150, '¡Venta concretada en Marketplace! (+150 PTS)');
+
+    // 3. Añadir la figura a la colección del comprador como 'owned'
+    setFigureStatus(listing.figureId, 'owned');
+
+    // 4. Registrar mensaje formal en el chat
+    sendMessage(
+      listing.id,
+      listing.figureName,
+      listing.sellerId,
+      listing.sellerName,
+      `🎉 ¡Trato Confirmado y Venta Aceptada! El vendedor ${listing.sellerName} ha aceptado la compra. Estado: Vendido. Se acreditaron +50 PTS al comprador y +150 PTS al vendedor.`
+    );
+  };
+
+  // Paso 3 (Reputación): Calificación con reputación positiva tras la venta
+  const handleRateSeller = () => {
+    if (!user || hasRated) return;
+
     leaveReputation({
       listingId: listing.id,
       sellerId: listing.sellerId,
@@ -88,25 +139,15 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
       comment: '¡Transacción verificada y completada con éxito! Vendedor 100% recomendado.',
     });
 
-    // 2. Marcar anuncio como vendido
-    updateListingStatus(listing.id, 'sold');
+    setHasRated(true);
 
-    // 3. Otorgar puntos al comprador (+50 PTS)
-    addPoints(50, '¡Compra concretada en Marketplace!');
-
-    // 4. Añadir la figura a la colección del comprador como 'owned'
-    setFigureStatus(listing.figureId, 'owned');
-
-    // 5. Enviar mensaje del sistema al chat
     sendMessage(
       listing.id,
       listing.figureName,
       listing.sellerId,
       listing.sellerName,
-      `🎉 ¡Compra confirmada por ${user.displayName}! Transacción C2C completada exitosamente. Se ha otorgado calificación positiva (+1 / 100% Reputación) y +50 PTS al comprador.`
+      `⭐ Reputación Asignada: ${user.displayName} otorgó una calificación positiva (+1 / 100% de reputación) a ${listing.sellerName}.`
     );
-
-    setIsTransacted(true);
   };
 
   return (
@@ -161,42 +202,86 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
           </div>
         </div>
 
-        {/* C2C Transaction Banner (RF-31, RF-32) */}
-        {!isMine && (
-          <div className="px-4 py-2 bg-gradient-to-r from-amber-500/10 via-zinc-900/60 to-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <div className="min-w-0">
-                <span className="font-bold text-zinc-200 block truncate text-[11px]">
-                  {isTransacted
-                    ? '¡Compra confirmada con éxito!'
-                    : 'Transacción Directa C2C'}
-                </span>
-                <span className="text-[10px] text-zinc-400 font-mono block truncate">
-                  {isTransacted
-                    ? 'Reputación positiva otorgada • +50 PTS ganados'
-                    : 'Confirma la compra para sumar +50 PTS y calificar'}
-                </span>
-              </div>
+        {/* C2C Transaction Banner (RF-31, RF-32: Flujo en Dos Pasos) */}
+        <div className="px-4 py-2.5 bg-gradient-to-r from-amber-500/10 via-zinc-900/80 to-amber-500/10 border-b border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold text-zinc-100 block truncate text-[11px]">
+                {transactionStatus === 'sold'
+                  ? 'Trato Cerrado • Artículo Vendido'
+                  : transactionStatus === 'pending_confirmation'
+                  ? 'Paso 2: Pendiente de Confirmación del Vendedor'
+                  : 'Paso 1: Solicitud de Compra C2C'}
+              </span>
+              <span className="text-[10px] text-zinc-400 font-mono block truncate">
+                {transactionStatus === 'sold'
+                  ? (hasRated ? '✓ Calificación y reputación positiva registradas' : 'Venta concretada (+50 PTS comprador / +150 PTS vendedor)')
+                  : transactionStatus === 'pending_confirmation'
+                  ? 'El comprador solicitó la pieza. El vendedor debe confirmar el trato.'
+                  : 'Inicia la solicitud formal para reservar este coleccionable.'}
+              </span>
             </div>
+          </div>
 
-            {!isTransacted ? (
+          <div className="flex items-center gap-2 self-end sm:self-auto flex-shrink-0">
+            {transactionStatus === 'active' && !isMine && (
               <button
                 type="button"
-                onClick={handleConfirmPurchase}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-colors shadow-md shadow-amber-500/20 flex-shrink-0 cursor-pointer"
+                onClick={handleRequestPurchase}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-colors shadow-md shadow-amber-500/20 cursor-pointer"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Confirmar Compra</span>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Solicitar Compra</span>
               </button>
-            ) : (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/30 flex-shrink-0">
-                <ThumbsUp className="w-3 h-3" />
-                Vendido ✓
-              </span>
+            )}
+
+            {transactionStatus === 'pending_confirmation' && (
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-1 rounded bg-amber-500/20 text-amber-300 font-mono text-[10px] font-semibold border border-amber-500/30">
+                  ⏳ En espera de vendedor
+                </span>
+                {(isMine || simulatedAsSeller) ? (
+                  <button
+                    type="button"
+                    onClick={handleAcceptSale}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs transition-colors shadow-md shadow-emerald-500/20 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Aceptar Venta</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSimulatedAsSeller(true)}
+                    className="text-[10px] text-amber-400 underline font-mono cursor-pointer hover:text-amber-300"
+                    title="Simular perspectiva de vendedor para pruebas"
+                  >
+                    [Aceptar Venta (Demo)]
+                  </button>
+                )}
+              </div>
+            )}
+
+            {transactionStatus === 'sold' && (
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/30">
+                  <ThumbsUp className="w-3 h-3" />
+                  Vendido ✓
+                </span>
+                {!hasRated && !isMine && (
+                  <button
+                    type="button"
+                    onClick={handleRateSeller}
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] transition-colors cursor-pointer"
+                  >
+                    <span>Calificar Vendedor</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
 
         {/* Quick Question Chips */}
         <div className="px-4 py-1.5 bg-[#0e0e12] border-b border-zinc-800/60 flex items-center gap-1.5 overflow-x-auto text-[10px]">

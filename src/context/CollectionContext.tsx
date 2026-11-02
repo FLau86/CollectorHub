@@ -47,7 +47,12 @@ interface CollectionContextType {
   toggleHideFigure: (id: string) => void;
   // Marketplace actions
   createListing: (listing: Omit<MarketplaceListing, 'id' | 'createdAt' | 'sellerReputation'>) => void;
-  updateListingStatus: (id: string, status: 'active' | 'reserved' | 'sold') => void;
+  updateListingStatus: (
+    id: string,
+    status: 'active' | 'pending_confirmation' | 'reserved' | 'sold',
+    buyerId?: string,
+    buyerName?: string
+  ) => void;
   updateListingDetails: (id: string, priceJPY: number, description: string) => void;
   leaveReputation: (rating: Omit<ReputationRating, 'id' | 'date'>) => void;
   // Chat actions
@@ -477,9 +482,23 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   };
 
-  const updateListingStatus = (id: string, status: 'active' | 'reserved' | 'sold') => {
+  const updateListingStatus = (
+    id: string,
+    status: 'active' | 'pending_confirmation' | 'reserved' | 'sold',
+    buyerId?: string,
+    buyerName?: string
+  ) => {
     setListings((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status } : item))
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              ...(buyerId ? { pendingBuyerId: buyerId } : {}),
+              ...(buyerName ? { pendingBuyerName: buyerName } : {}),
+            }
+          : item
+      )
     );
     if (status === 'sold') {
       addPoints(150, '¡Venta concretada en Marketplace!');

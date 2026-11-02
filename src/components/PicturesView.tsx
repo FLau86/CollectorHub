@@ -21,11 +21,13 @@ import { Figure } from '../types';
 interface PicturesViewProps {
   onOpenFigure: (figureId: string) => void;
   onOpenLightbox: (imageUrl: string, title?: string, subtitle?: string) => void;
+  onOpenUserProfile?: (userId: string) => void;
 }
 
 export const PicturesView: React.FC<PicturesViewProps> = ({
   onOpenFigure,
   onOpenLightbox,
+  onOpenUserProfile,
 }) => {
   const { userPhotos, figures, addUserPhoto, deleteUserPhoto, toggleLikePhoto } =
     useCollection();
@@ -254,13 +256,17 @@ export const PicturesView: React.FC<PicturesViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between pt-1 border-t border-zinc-800/60 text-[10px] text-zinc-400">
-                    <div className="flex items-center gap-1.5 truncate">
+                    <div
+                      onClick={() => onOpenUserProfile && onOpenUserProfile(photo.userId)}
+                      className="flex items-center gap-1.5 truncate cursor-pointer group hover:text-amber-400 transition-colors"
+                      title="Ver perfil del coleccionista"
+                    >
                       <img
                         src={photo.userAvatar}
                         alt={photo.userName}
-                        className="w-4 h-4 rounded-full object-cover border border-amber-500/20"
+                        className="w-4 h-4 rounded-full object-cover border border-amber-500/20 group-hover:border-amber-400 transition-colors"
                       />
-                      <span className="truncate">{photo.userName}</span>
+                      <span className="truncate group-hover:text-amber-400 transition-colors">{photo.userName}</span>
                     </div>
 
                     <button

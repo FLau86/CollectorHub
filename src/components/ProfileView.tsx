@@ -21,10 +21,12 @@ import {
   Eye,
   Maximize2,
   HelpCircle,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
-import { CollectionStatus, Figure } from '../types';
+import { CollectionStatus, Figure, UserProfile } from '../types';
+import { DEMO_COMMUNITY_USERS } from '../data/seedFigures';
 
 interface ProfileViewProps {
   onOpenEditProfile: () => void;
@@ -32,6 +34,8 @@ interface ProfileViewProps {
   onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
   onOpenPointsModal?: () => void;
   initialTab?: 'owned' | 'ordered' | 'wished';
+  viewedUserId?: string | null;
+  onBackToOwnProfile?: () => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -40,8 +44,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenLightbox,
   onOpenPointsModal,
   initialTab = 'owned',
+  viewedUserId = null,
+  onBackToOwnProfile,
 }) => {
-  const { user, unlockShowcaseWithPoints } = useAuth();
+  const { user, updateProfileData, unlockShowcaseWithPoints } = useAuth();
   const {
     figures,
     collectionItems,
@@ -56,6 +62,100 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return (
       <div className="py-20 text-center rounded-xl bg-[#121216]/90 backdrop-blur-md border border-zinc-800 max-w-xl mx-auto my-12 p-8">
         <p className="text-zinc-400 text-sm">Inicia sesión para visualizar tu perfil de coleccionista.</p>
+      </div>
+    );
+  }
+
+  const isViewingOther = Boolean(viewedUserId && viewedUserId !== user?.uid);
+  const activeUser: UserProfile = isViewingOther
+    ? (DEMO_COMMUNITY_USERS[viewedUserId!] || {
+        uid: viewedUserId!,
+        email: 'collector@collectorhub.jp',
+        displayName: 'Coleccionista Comunitario',
+        avatarUrl: '/images/profilefoto2.jpeg',
+        coverUrl: '/images/community2.jpeg',
+        bio: 'Miembro activo de la comunidad CollectorHub.',
+        role: 'user',
+        points: 420,
+        loginStreak: 1,
+        lastLoginDate: '2024-11-01',
+        isPublic: false,
+        customLists: [],
+        showcases: [],
+        createdAt: '2024',
+      })
+    : user;
+
+  // Si se visita el perfil de otro usuario y es privado, activar vista restringida (RF-3)
+  if (isViewingOther && !activeUser.isPublic) {
+    return (
+      <div
+        className="min-h-screen w-full bg-cover bg-center bg-fixed relative"
+        style={{
+          backgroundImage: `url("${activeUser.coverUrl || '/images/community2.jpeg'}")`,
+        }}
+      >
+        <div className="absolute inset-0 bg-black/85 backdrop-blur-[3px] pointer-events-none" />
+
+        <div className="relative max-w-4xl mx-auto px-4 py-8 space-y-6">
+          {/* Back button */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={onBackToOwnProfile}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#121216]/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-mono transition-colors shadow-lg cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-amber-400" />
+              <span>Volver a mi perfil</span>
+            </button>
+          </div>
+
+          {/* Profile Header */}
+          <div className="bg-[#121216]/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 shadow-2xl flex items-center gap-5">
+            <div className="relative">
+              <img
+                src={activeUser.avatarUrl}
+                alt={activeUser.displayName}
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border-2 border-zinc-700 shadow-2xl bg-zinc-900 flex-shrink-0"
+              />
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-zinc-800 text-zinc-400 flex items-center justify-center font-bold text-[10px] shadow-md border-2 border-[#121216]">
+                <Lock className="w-3 h-3" />
+              </div>
+            </div>
+
+            <div className="space-y-1 flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-zinc-100 tracking-tight">
+                  {activeUser.displayName}
+                </h1>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-amber-500" />
+                  Perfil Privado
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400 max-w-xl leading-relaxed">
+                {activeUser.bio}
+              </p>
+              <div className="text-[11px] text-zinc-500 font-mono pt-1">
+                Miembro desde {activeUser.createdAt || '2023'}
+              </div>
+            </div>
+          </div>
+
+          {/* Padlock Info Container (RF-3) */}
+          <div className="py-16 px-6 rounded-2xl bg-[#121216]/95 backdrop-blur-md border border-zinc-800/80 text-center space-y-4 max-w-xl mx-auto shadow-2xl">
+            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto text-amber-400">
+              <Lock className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-lg font-bold text-zinc-100">
+                Este perfil es privado
+              </h2>
+              <p className="text-xs text-zinc-400 max-w-md mx-auto leading-relaxed">
+                El coleccionista ha configurado su catálogo y vitrinas como privados. Sólo la información básica de su cuenta se encuentra visible para la comunidad.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -83,13 +183,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       return true;
     });
 
-  // Fotografías subidas por el usuario
-  const myPhotos = userPhotos.filter((p) => p.userId === user.uid);
+  // Fotografías subidas por el usuario activo
+  const myPhotos = userPhotos.filter((p) => p.userId === activeUser.uid);
 
   // MÓDULO 1: "Griales / Figuras Maestras"
+  const userShowcases = activeUser.showcases || [];
   const mainShowcase =
-    user.showcases.find((s) => s.type === 'featured_figures' || s.type === 'grails_showcase') ||
-    user.showcases[0];
+    userShowcases.find((s) => s.type === 'featured_figures' || s.type === 'grails_showcase') ||
+    userShowcases[0];
 
   const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
     const assigned = mainShowcase?.slots.find((s) => s.slotIndex === slotIdx);
@@ -101,12 +202,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   });
 
   // MÓDULO 2: "Galería de Fotografía Real"
-  const photoShowcase = user.showcases.find((s) => s.type === 'real_photos');
+  const photoShowcase = userShowcases.find((s) => s.type === 'real_photos');
 
   // MÓDULO 3: "Lanzamientos del Año / Favoritos"
   const yearShowcase =
-    user.showcases.find((s) => s.type === 'year_top' || s.type === 'favorites_grid') ||
-    user.showcases[3];
+    userShowcases.find((s) => s.type === 'year_top' || s.type === 'favorites_grid') ||
+    userShowcases[3];
 
   const yearSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
     const assigned = yearShowcase?.slots.find((s) => s.slotIndex === slotIdx);
@@ -147,7 +248,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div
       className="min-h-screen w-full bg-cover bg-center bg-fixed relative"
       style={{
-        backgroundImage: `url("${user.coverUrl || '/images/community2.jpeg'}")`,
+        backgroundImage: `url("${activeUser.coverUrl || '/images/community2.jpeg'}")`,
       }}
     >
       {/* Dark tint overlay para legibilidad sobria */}
@@ -155,13 +256,47 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Contenedor centralizado (Estética Steam / MFC) */}
       <div className="relative max-w-5xl mx-auto px-4 py-8 space-y-6">
+        {/* Navegación de retorno al ver perfil de tercero */}
+        {isViewingOther && (
+          <div className="flex items-center justify-between pb-1">
+            <button
+              onClick={onBackToOwnProfile}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#121216]/95 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-mono transition-colors shadow-lg cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-amber-400" />
+              <span>Volver a Mi Perfil</span>
+            </button>
+            <span className="text-[11px] font-mono text-zinc-400 bg-[#121216]/95 px-3 py-1.5 rounded-xl border border-zinc-800">
+              Perfil Comunitario de <strong className="text-amber-400">{activeUser.displayName}</strong>
+            </span>
+          </div>
+        )}
+
+        {/* Notificación de demostración de perfil privado activo */}
+        {!isViewingOther && !user.isPublic && (
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs shadow-lg backdrop-blur-md">
+            <div className="flex items-center gap-2.5">
+              <Lock className="w-4 h-4 text-amber-400 flex-shrink-0" />
+              <span className="text-zinc-200">
+                Tu perfil está en modo <strong>Privado</strong>. Los demás coleccionistas solo verán tu avatar, nombre y el candado informativo.
+              </span>
+            </div>
+            <button
+              onClick={() => updateProfileData({ isPublic: true })}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-[11px] flex-shrink-0 transition-colors cursor-pointer"
+            >
+              Hacer Público
+            </button>
+          </div>
+        )}
+
         {/* ================= 1. CABECERA Y DATOS DEL COLECCIONISTA ================= */}
         <div className="bg-[#121216]/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-start sm:items-center gap-4">
             <div className="relative">
               <img
-                src={user.avatarUrl}
-                alt={user.displayName}
+                src={activeUser.avatarUrl}
+                alt={activeUser.displayName}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border-2 border-amber-500/80 shadow-2xl bg-zinc-900 flex-shrink-0"
               />
               <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-500 text-black flex items-center justify-center font-bold text-[10px] shadow-md border-2 border-[#121216]">
@@ -172,63 +307,96 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-black text-zinc-100 tracking-tight">
-                  {user.displayName}
+                  {activeUser.displayName}
                 </h1>
-                {user.role === 'admin' ? (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    Administrador
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                    Coleccionista Verificado
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  Coleccionista Verificado
+                </span>
+                {!activeUser.isPublic && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-amber-500" />
+                    Privado
                   </span>
                 )}
               </div>
 
               <p className="text-xs text-zinc-300 max-w-xl leading-relaxed line-clamp-2">
-                {user.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
+                {activeUser.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
               </p>
 
               <div className="flex items-center gap-4 text-[11px] text-zinc-400 font-mono pt-1 flex-wrap">
                 <span className="flex items-center gap-1 text-zinc-400">
                   <Calendar className="w-3.5 h-3.5 text-zinc-500" />
-                  Miembro desde {user.createdAt || '2023'}
+                  Miembro desde {activeUser.createdAt || '2023'}
                 </span>
                 <span className="flex items-center gap-1 text-emerald-400 font-semibold">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   100% Reputación Positiva
                 </span>
                 <span className="flex items-center gap-1 text-orange-400 font-semibold">
-                  🔥 Racha {user.loginStreak || 1} días
+                  🔥 Racha {activeUser.loginStreak || 1} días
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Saldo de Puntos interactivo y botón de personalización */}
-          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
-            <button
-              onClick={onOpenPointsModal}
-              className="px-4 py-2 rounded-xl bg-zinc-900/90 border border-amber-500/40 hover:border-amber-400 text-left sm:text-right shadow-lg shadow-amber-500/10 cursor-pointer group transition-all"
-              title="Haz clic para ver recompensas y canjear vitrinas"
-            >
-              <span className="text-[10px] font-mono uppercase text-zinc-400 block group-hover:text-amber-400">
-                Puntos Disponibles
-              </span>
-              <div className="flex items-center gap-1.5 text-amber-400 font-mono font-extrabold text-lg">
-                <Coins className="w-4 h-4 text-amber-400 group-hover:rotate-12 transition-transform" />
-                <span>{user.points.toLocaleString()}</span>
-                <span className="text-[11px] text-amber-500/90 font-bold">PTS</span>
-              </div>
-            </button>
+          {/* Saldo de Puntos interactivo y botones */}
+          <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-800/80">
+            {!isViewingOther ? (
+              <>
+                <button
+                  onClick={onOpenPointsModal}
+                  className="px-4 py-2 rounded-xl bg-zinc-900/90 border border-amber-500/40 hover:border-amber-400 text-left sm:text-right shadow-lg shadow-amber-500/10 cursor-pointer group transition-all"
+                  title="Haz clic para ver recompensas y canjear vitrinas"
+                >
+                  <span className="text-[10px] font-mono uppercase text-zinc-400 block group-hover:text-amber-400">
+                    Puntos Disponibles
+                  </span>
+                  <div className="flex items-center gap-1.5 text-amber-400 font-mono font-extrabold text-lg">
+                    <Coins className="w-4 h-4 text-amber-400 group-hover:rotate-12 transition-transform" />
+                    <span>{user.points.toLocaleString()}</span>
+                    <span className="text-[11px] text-amber-500/90 font-bold">PTS</span>
+                  </div>
+                </button>
 
-            <button
-              onClick={onOpenEditProfile}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-all shadow-lg shadow-amber-500/20 flex-shrink-0 cursor-pointer"
-            >
-              <Settings className="w-4 h-4" />
-              <span>Personalizar Perfil</span>
-            </button>
+                <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                  {/* Demo Switcher de Privacidad (RF-5) */}
+                  <button
+                    type="button"
+                    onClick={() => updateProfileData({ isPublic: !user.isPublic })}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono font-bold border transition-all cursor-pointer shadow-md ${
+                      user.isPublic
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                        : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                    }`}
+                    title="Alternar privacidad del perfil para demostración (RF-5)"
+                  >
+                    {user.isPublic ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <Lock className="w-3.5 h-3.5 text-amber-400" />}
+                    <span>{user.isPublic ? 'Público (Demo)' : 'Privado (Demo)'}</span>
+                  </button>
+
+                  <button
+                    onClick={onOpenEditProfile}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-all shadow-lg shadow-amber-500/20 flex-shrink-0 cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Personalizar</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="text-right bg-zinc-900/60 p-3 rounded-xl border border-zinc-800">
+                <span className="text-[10px] font-mono uppercase text-zinc-400 block">
+                  Reputación Comunitaria
+                </span>
+                <span className="font-mono text-emerald-400 font-bold text-sm block">
+                  100% Positiva ✓
+                </span>
+                <span className="text-[10px] font-mono text-amber-400 block mt-0.5">
+                  {activeUser.points.toLocaleString()} PTS
+                </span>
+              </div>
+            )}
           </div>
         </div>
 

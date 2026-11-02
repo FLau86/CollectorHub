@@ -20,12 +20,14 @@ interface HomeViewProps {
   onSelectFigure: (figureId: string) => void;
   onNavigateTab: (tab: 'catalog' | 'calendar' | 'pictures' | 'marketplace') => void;
   onOpenLightbox: (imageUrl: string, title?: string, subtitle?: string) => void;
+  onOpenUserProfile?: (userId: string) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onSelectFigure,
   onNavigateTab,
   onOpenLightbox,
+  onOpenUserProfile,
 }) => {
   const { figures, userPhotos, listings, reviews } = useCollection();
 
@@ -138,13 +140,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       </p>
 
                       <div className="flex items-center justify-between pt-1 text-[11px] text-zinc-400">
-                        <div className="flex items-center gap-2">
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenUserProfile && onOpenUserProfile(featuredPhoto.userId);
+                          }}
+                          className="flex items-center gap-2 cursor-pointer group hover:text-amber-400 transition-colors"
+                          title="Ver perfil del coleccionista"
+                        >
                           <img
                             src={featuredPhoto.userAvatar}
                             alt={featuredPhoto.userName}
-                            className="w-5 h-5 rounded-full object-cover border border-amber-500/40"
+                            className="w-5 h-5 rounded-full object-cover border border-amber-500/40 group-hover:border-amber-400"
                           />
-                          <span className="text-zinc-200 font-medium">
+                          <span className="text-zinc-200 font-medium group-hover:text-amber-400 transition-colors">
                             {featuredPhoto.userName}
                           </span>
                           <span className="font-mono text-zinc-400">
@@ -340,7 +349,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         <span className="font-mono font-bold text-amber-400">
                           ¥{listing.priceJPY.toLocaleString()}
                         </span>
-                        <span className="text-zinc-500 font-mono">
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenUserProfile && onOpenUserProfile(listing.sellerId);
+                          }}
+                          className="text-zinc-500 font-mono hover:text-amber-400 cursor-pointer transition-colors"
+                          title="Ver perfil del vendedor"
+                        >
                           por {listing.sellerName}
                         </span>
                       </div>
@@ -376,13 +392,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="p-2.5 rounded-lg bg-zinc-900/40 border border-zinc-800/80 space-y-1.5 cursor-pointer hover:border-zinc-700 transition-colors"
                   >
                     <div className="flex items-center justify-between text-[11px]">
-                      <div className="flex items-center gap-1.5 truncate">
+                      <div
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenUserProfile && onOpenUserProfile(rev.userId);
+                        }}
+                        className="flex items-center gap-1.5 truncate cursor-pointer group hover:text-amber-400 transition-colors"
+                        title="Ver perfil del coleccionista"
+                      >
                         <img
                           src={rev.userAvatar}
                           alt={rev.userName}
-                          className="w-4 h-4 rounded-full object-cover border border-amber-500/20"
+                          className="w-4 h-4 rounded-full object-cover border border-amber-500/20 group-hover:border-amber-400"
                         />
-                        <span className="font-semibold text-zinc-300 truncate">
+                        <span className="font-semibold text-zinc-300 truncate group-hover:text-amber-400 transition-colors">
                           {rev.userName}
                         </span>
                       </div>

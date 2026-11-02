@@ -25,6 +25,7 @@ interface FigureDetailViewProps {
   onBack: () => void;
   onSelectRelatedFigure: (id: string) => void;
   onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
+  onOpenUserProfile?: (userId: string) => void;
 }
 
 export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
@@ -32,6 +33,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   onBack,
   onSelectRelatedFigure,
   onOpenLightbox,
+  onOpenUserProfile,
 }) => {
   const {
     figures,
@@ -374,13 +376,17 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                       className="p-3 rounded-lg bg-zinc-900/40 border border-zinc-800/80 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
+                        <div
+                          onClick={() => onOpenUserProfile && onOpenUserProfile(rev.userId)}
+                          className="flex items-center gap-2 cursor-pointer group hover:text-amber-400 transition-colors"
+                          title="Ver perfil del coleccionista"
+                        >
                           <img
                             src={rev.userAvatar}
                             alt={rev.userName}
-                            className="w-6 h-6 rounded-full object-cover border border-amber-500/20"
+                            className="w-6 h-6 rounded-full object-cover border border-amber-500/20 group-hover:border-amber-400 transition-colors"
                           />
-                          <span className="font-semibold text-zinc-200">{rev.userName}</span>
+                          <span className="font-semibold text-zinc-200 group-hover:text-amber-400 transition-colors">{rev.userName}</span>
                           <span className="text-[10px] text-zinc-400 font-mono">{rev.createdAt}</span>
                         </div>
 
@@ -730,7 +736,16 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                           {photo.caption}
                         </p>
                         <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-400 pointer-events-auto">
-                          <span className="truncate">@{photo.userName}</span>
+                          <span
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenUserProfile && onOpenUserProfile(photo.userId);
+                            }}
+                            className="truncate cursor-pointer hover:text-amber-400 hover:underline transition-colors"
+                            title="Ver perfil del coleccionista"
+                          >
+                            @{photo.userName}
+                          </span>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();

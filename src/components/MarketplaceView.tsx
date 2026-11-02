@@ -31,12 +31,14 @@ interface MarketplaceViewProps {
   onOpenChat: (listing: MarketplaceListing) => void;
   onOpenFigure: (figureId: string) => void;
   onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
+  onOpenUserProfile?: (userId: string) => void;
 }
 
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   onOpenChat,
   onOpenFigure,
   onOpenLightbox,
+  onOpenUserProfile,
 }) => {
   const {
     listings,
@@ -351,6 +353,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           ⭐ En tu Wishlist
                         </span>
                       )}
+                      {/* Status badges */}
+                      {listing.status === 'pending_confirmation' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                          ⏳ Pendiente Aprobación
+                        </span>
+                      )}
+                      {listing.status === 'sold' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-zinc-800 text-zinc-400 border border-zinc-700">
+                          Vendido ✓
+                        </span>
+                      )}
                     </div>
 
                     <h3
@@ -365,13 +378,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </p>
 
                     <div className="flex items-center gap-4 mt-2 text-[11px] text-zinc-400">
-                      <div className="flex items-center gap-1.5">
+                      <div
+                        onClick={() => onOpenUserProfile && onOpenUserProfile(listing.sellerId)}
+                        className="flex items-center gap-1.5 cursor-pointer group hover:text-amber-400 transition-colors"
+                        title="Ver perfil del coleccionista"
+                      >
                         <img
                           src={listing.sellerAvatar}
                           alt={listing.sellerName}
-                          className="w-4 h-4 rounded-full object-cover"
+                          className="w-4 h-4 rounded-full object-cover group-hover:ring-1 group-hover:ring-amber-400"
                         />
-                        <span className="text-zinc-300 font-medium">{listing.sellerName}</span>
+                        <span className="text-zinc-300 font-medium group-hover:text-amber-400 transition-colors">{listing.sellerName}</span>
                         <span className="font-mono text-emerald-400 text-[10px]">
                           ({listing.sellerReputation.positive} ventas ✓)
                         </span>
@@ -405,6 +422,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           className="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-xs font-semibold text-zinc-200"
                         >
                           <option value="active">Activo</option>
+                          <option value="pending_confirmation">Pendiente de Confirmación</option>
                           <option value="reserved">Reservado</option>
                           <option value="sold">Vendido (+150 PTS)</option>
                         </select>

@@ -73,7 +73,9 @@ export interface MarketplaceListing {
   boxCondition: BoxCondition;
   description: string;
   realPhotos: string[];
-  status: 'active' | 'reserved' | 'sold';
+  status: 'active' | 'pending_confirmation' | 'reserved' | 'sold';
+  pendingBuyerId?: string;
+  pendingBuyerName?: string;
   createdAt: string;
   location: string;
 }

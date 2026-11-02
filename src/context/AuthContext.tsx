@@ -225,7 +225,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         coverUrl: '/images/community2.jpeg',
         bio: 'Nuevo coleccionista en CollectorHub.',
         role: 'user',
-        points: 200,
+        points: 100, // Saldo inicial de bienvenida (+100 PTS)
         loginStreak: 1,
         lastLoginDate: new Date().toISOString().split('T')[0],
         isPublic: true,
@@ -238,7 +238,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err) {
         console.warn('Firestore write error:', err);
       }
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(newProfile));
       setUser(newProfile);
+      addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
     } catch (err: any) {
       console.warn('Firebase register error, fallback to simulated account:', err);
       const fallbackProfile: UserProfile = {
@@ -249,7 +251,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         coverUrl: '/images/community2.jpeg',
         bio: 'Nuevo coleccionista en CollectorHub.',
         role: 'user',
-        points: 200,
+        points: 100, // Saldo inicial de bienvenida (+100 PTS)
         loginStreak: 1,
         lastLoginDate: new Date().toISOString().split('T')[0],
         isPublic: true,
@@ -257,7 +259,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         showcases: DEFAULT_SHOWCASES,
         createdAt: new Date().toISOString().split('T')[0],
       };
+      localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackProfile));
       setUser(fallbackProfile);
+      addPoints(0, '¡Bienvenido a CollectorHub! +100 PTS de bienvenida acreditados');
     }
   };
 

@@ -119,12 +119,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="font-bold text-zinc-100 tracking-tight text-base group-hover:text-amber-400 transition-colors">
                   Collector<span className="text-amber-500">Hub</span>
                 </span>
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-zinc-800 text-amber-400/90 border border-amber-500/30">
-                  MFC
-                </span>
               </div>
               <p className="text-[11px] text-zinc-400 font-mono tracking-tight -mt-0.5">
-                Database & C2C Market
+                Base de Datos y Mercado C2C
               </p>
             </div>
           </button>
@@ -463,8 +460,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span className="text-xs font-semibold text-zinc-200 block leading-tight">
                     {user.displayName}
                   </span>
-                  <span className="text-[10px] text-zinc-400 font-mono">
-                    {user.role === 'admin' ? '🛡️ Admin' : 'Coleccionista'}
+                  <span className="text-[10px] text-amber-400/90 font-mono">
+                    Coleccionista Verificado
                   </span>
                 </div>
                 <img
@@ -536,32 +533,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   </button>
 
-                  {/* 5. Modo Admin */}
-                  <button
-                    onClick={() => {
-                      toggleAdminRole();
-                      setShowUserDropdown(false);
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded text-left text-zinc-300 hover:bg-zinc-800"
-                  >
-                    <span className="flex items-center gap-2">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      Modo Admin
-                    </span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
-                        user.role === 'admin'
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'bg-zinc-800 text-zinc-400'
-                      }`}
-                    >
-                      {user.role === 'admin' ? 'ACTIVO' : 'INACTIVO'}
-                    </span>
-                  </button>
-
                   <div className="border-t border-zinc-800 my-1" />
 
-                  {/* 5. Cerrar Sesión */}
+                  {/* Cerrar Sesión */}
                   <button
                     onClick={() => {
                       logout();
@@ -578,7 +552,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={() => loginAsDemoUser(true)}
+                onClick={() => loginAsDemoUser(false)}
                 className="px-2.5 py-1.5 rounded-md text-xs font-mono bg-zinc-800 text-amber-400 hover:bg-zinc-700"
                 title="Acceder con cuenta de coleccionista demo"
               >

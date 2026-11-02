@@ -36,6 +36,7 @@ interface CatalogViewProps {
   searchQuery: string;
   initialSection?: DatabaseSection;
   onSectionChange?: (section: DatabaseSection) => void;
+  onOpenUserProfile?: (userId: string) => void;
 }
 
 // Helpers de clasificación MFC
@@ -50,6 +51,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   searchQuery,
   initialSection = 'items',
   onSectionChange,
+  onOpenUserProfile,
 }) => {
   const { figures, userPhotos, reviews, getFigureStatus, toggleHideFigure } = useCollection();
   const { user } = useAuth();
@@ -681,13 +683,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       className="group p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-emerald-500/50 transition-all cursor-pointer space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenUserProfile && onOpenUserProfile(photo.userId);
+                          }}
+                          className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-amber-400 transition-colors"
+                          title="Ver perfil del coleccionista"
+                        >
                           <img
                             src={photo.userAvatar}
                             alt={photo.userName}
-                            className="w-5 h-5 rounded-full object-cover border border-zinc-700"
+                            className="w-5 h-5 rounded-full object-cover border border-zinc-700 group-hover:border-amber-400 transition-colors"
                           />
-                          <span className="text-xs font-medium text-zinc-300 truncate">
+                          <span className="text-xs font-medium text-zinc-300 truncate group-hover:text-amber-400 transition-colors">
                             {photo.userName}
                           </span>
                         </div>
@@ -746,13 +755,20 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         className="group p-3 rounded-lg bg-zinc-900/60 border border-zinc-800/80 hover:border-purple-500/50 transition-all cursor-pointer space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenUserProfile && onOpenUserProfile(rev.userId);
+                            }}
+                            className="flex items-center gap-2 min-w-0 cursor-pointer group hover:text-amber-400 transition-colors"
+                            title="Ver perfil del coleccionista"
+                          >
                             <img
                               src={rev.userAvatar}
                               alt={rev.userName}
-                              className="w-5 h-5 rounded-full object-cover border border-zinc-700"
+                              className="w-5 h-5 rounded-full object-cover border border-zinc-700 group-hover:border-amber-400 transition-colors"
                             />
-                            <span className="text-xs font-medium text-zinc-300 truncate">
+                            <span className="text-xs font-medium text-zinc-300 truncate group-hover:text-amber-400 transition-colors">
                               {rev.userName}
                             </span>
                           </div>
