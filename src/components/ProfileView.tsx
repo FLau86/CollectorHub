@@ -62,17 +62,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [activeTab, setActiveTab] = useState<'owned' | 'ordered' | 'wished'>(initialTab);
   const [collectionFilter, setCollectionFilter] = useState<string>('');
 
-  if (!user) {
-    return (
-      <div className="py-20 text-center rounded-xl bg-white border border-slate-200 max-w-xl mx-auto my-12 p-8 shadow-xs">
-        <p className="text-slate-500 text-sm">Inicia sesión para visualizar tu perfil de coleccionista.</p>
-      </div>
-    );
-  }
-
   const isViewingOther = Boolean(viewedUserId && viewedUserId !== user?.uid);
-  const activeUser: UserProfile = isViewingOther
-    ? (DEMO_COMMUNITY_USERS[viewedUserId!] || {
+  const activeUser: UserProfile | null = isViewingOther
+    ? DEMO_COMMUNITY_USERS[viewedUserId!] || {
         uid: viewedUserId!,
         email: 'collector@collectorhub.jp',
         displayName: 'Coleccionista Comunitario',
@@ -87,89 +79,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         customLists: [],
         showcases: [],
         createdAt: '2024',
-      })
+      }
     : user;
 
-  // Si se visita el perfil de otro usuario y es privado, activar vista restringida (RF-3)
-  if (isViewingOther && !activeUser.isPublic) {
-    return (
-      <div className="min-h-screen w-full bg-[#F8FAFC] py-8">
-        <div className="max-w-4xl mx-auto px-4 space-y-6">
-          {/* Back button */}
-          <div className="flex items-center justify-between">
-            <button
-              onClick={handleBackNavigation}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#406D50] border border-slate-200 text-xs font-mono transition-colors shadow-xs cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#406D50]" />
-              <span>Volver al inicio</span>
-            </button>
-          </div>
-
-          {/* Profile Header */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex items-center gap-5">
-            <div className="relative">
-              <img
-                src={activeUser.avatarUrl}
-                alt={activeUser.displayName}
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border-2 border-slate-200 shadow-xs bg-slate-50 flex-shrink-0"
-              />
-              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#406D50] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
-                ★
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  {activeUser.displayName}
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20">
-                  Coleccionista Verificado
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
-                  <Lock className="w-3 h-3 text-[#D97706]" />
-                  Perfil Privado
-                </span>
-              </div>
-
-              <p className="text-xs text-slate-500 max-w-xl leading-relaxed">
-                {activeUser.bio}
-              </p>
-
-              <div className="flex items-center gap-4 text-[11px] text-slate-400 font-mono pt-1">
-                <span>Miembro desde {activeUser.createdAt || '2024'}</span>
-                <span className="text-[#D97706] font-bold">
-                  {activeUser.points.toLocaleString()} PTS
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Candado informativo */}
-          <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-3 shadow-xs">
-            <div className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-[#406D50]">
-              <Lock className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900">
-              Este perfil está configurado como Privado
-            </h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
-              El usuario {activeUser.displayName} ha decidido mantener la visibilidad de su vitrina de figuras y fotos en reserva.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Filtrado de figuras en la colección del perfil (Scoping estricto por activeUser.uid)
-  const userShowcases = activeUser.showcases || [];
-  const myPhotos = userPhotos.filter((p) => p.userId === activeUser.uid);
+  const targetUid = activeUser?.uid || '';
 
   const userItems = useMemo(
-    () => collectionItems.filter((ci) => ci.userId === activeUser.uid),
-    [collectionItems, activeUser.uid]
+    () => (targetUid ? collectionItems.filter((ci) => ci.userId === targetUid) : []),
+    [collectionItems, targetUid]
   );
 
   const userStats = useMemo(() => {
@@ -190,55 +107,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       totalValueUSD: totalUSD,
     };
   }, [userItems, figures]);
-
-  const displayedFigures = userItems
-    .filter((ci) => ci.status === activeTab)
-    .map((ci) => ({
-      item: ci,
-      fig: figures.find((f) => f.id === ci.figureId),
-    }))
-    .filter(({ fig }) => {
-      if (!fig) return false;
-      if (!collectionFilter.trim()) return true;
-      const q = collectionFilter.toLowerCase();
-      return (
-        fig.name.toLowerCase().includes(q) ||
-        fig.character.toLowerCase().includes(q) ||
-        fig.franchise.toLowerCase().includes(q) ||
-        fig.manufacturer.toLowerCase().includes(q)
-      );
-    });
-
-  // MÓDULO 1: "Griales / Figuras Maestras"
-  const mainShowcase =
-    userShowcases.find((s) => s.type === 'grails_showcase' || s.type === 'favorites_grid') ||
-    userShowcases[0];
-
-  const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
-    const assigned = mainShowcase?.slots.find((s) => s.slotIndex === slotIdx);
-    const figure =
-      assigned && assigned.itemType === 'figure'
-        ? figures.find((f) => f.id === assigned.itemId)
-        : null;
-    return { slotIdx, assigned, figure };
-  });
-
-  // MÓDULO 2: "Galería de Fotografía Real"
-  const photoShowcase = userShowcases.find((s) => s.type === 'real_photos');
-
-  // MÓDULO 3: "Lanzamientos del Año / Favoritos"
-  const yearShowcase =
-    userShowcases.find((s) => s.type === 'year_top' || s.type === 'favorites_grid') ||
-    userShowcases[3];
-
-  const yearSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
-    const assigned = yearShowcase?.slots.find((s) => s.slotIndex === slotIdx);
-    const figure =
-      assigned && assigned.itemType === 'figure'
-        ? figures.find((f) => f.id === assigned.itemId)
-        : null;
-    return { slotIdx, assigned, figure };
-  });
 
   // Desglose visual por tipo de artículo en la colección (Owned + Ordered)
   const categoryBreakdown = useMemo(() => {
@@ -266,6 +134,136 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     };
   }, [userItems, figures]);
 
+  // Null-safety guard AFTER all React hooks have run unconditionally
+  if (!activeUser) {
+    return null;
+  }
+
+  // Si se visita el perfil de otro usuario y es privado, activar vista restringida
+  if (isViewingOther && !activeUser.isPublic) {
+    return (
+      <div className="min-h-screen w-full bg-[#FAF6F0] py-8">
+        <div className="max-w-4xl mx-auto px-4 space-y-6">
+          {/* Back button */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={handleBackNavigation}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#73985B] border border-slate-200 text-xs font-mono transition-colors shadow-xs cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#73985B]" />
+              <span>Volver al inicio</span>
+            </button>
+          </div>
+
+          {/* Profile Header */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex items-center gap-5">
+            <div className="relative">
+              <img
+                src={activeUser.avatarUrl || DEFAULT_GENERIC_AVATAR}
+                alt={activeUser.displayName}
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border-2 border-slate-200 shadow-xs bg-slate-50 flex-shrink-0"
+              />
+              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#73985B] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
+                ★
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  {activeUser.displayName}
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/20">
+                  Coleccionista Verificado
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-[#D97706]" />
+                  Perfil Privado
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 max-w-xl leading-relaxed">
+                {activeUser.bio}
+              </p>
+
+              <div className="flex items-center gap-4 text-[11px] text-slate-400 font-mono pt-1">
+                <span>Miembro desde {activeUser.createdAt || '2024'}</span>
+                <span className="text-[#D97706] font-bold">
+                  {(activeUser.points ?? 0).toLocaleString()} PTS
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Candado informativo */}
+          <div className="p-10 rounded-2xl bg-white border border-slate-200 text-center space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-[#73985B]">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">
+              Este perfil está configurado como Privado
+            </h3>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              El usuario {activeUser.displayName} ha decidido mantener la visibilidad de su vitrina de figuras y fotos en reserva.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const userShowcases = activeUser.showcases || [];
+  const myPhotos = userPhotos.filter((p) => p.userId === activeUser.uid);
+
+  const displayedFigures = userItems
+    .filter((ci) => ci.status === activeTab)
+    .map((ci) => ({
+      item: ci,
+      fig: figures.find((f) => f.id === ci.figureId),
+    }))
+    .filter(({ fig }) => {
+      if (!fig) return false;
+      if (!collectionFilter.trim()) return true;
+      const q = collectionFilter.toLowerCase();
+      return (
+        fig.name.toLowerCase().includes(q) ||
+        fig.character.toLowerCase().includes(q) ||
+        fig.franchise.toLowerCase().includes(q) ||
+        fig.manufacturer.toLowerCase().includes(q)
+      );
+    });
+
+  // Expositor Principal: Griales y Figuras Maestras
+  const mainShowcase =
+    userShowcases.find((s) => s.type === 'grails_showcase' || s.type === 'favorites_grid') ||
+    userShowcases[0];
+
+  const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
+    const assigned = mainShowcase?.slots.find((s) => s.slotIndex === slotIdx);
+    const figure =
+      assigned && assigned.itemType === 'figure'
+        ? figures.find((f) => f.id === assigned.itemId)
+        : null;
+    return { slotIdx, assigned, figure };
+  });
+
+  // Galería de Fotografía
+  const photoShowcase = userShowcases.find((s) => s.type === 'real_photos');
+
+  // Lanzamientos Destacados y Favoritos
+  const yearShowcase =
+    userShowcases.find((s) => s.type === 'year_top' || s.type === 'favorites_grid') ||
+    userShowcases[3];
+
+  const yearSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
+    const assigned = yearShowcase?.slots.find((s) => s.slotIndex === slotIdx);
+    const figure =
+      assigned && assigned.itemType === 'figure'
+        ? figures.find((f) => f.id === assigned.itemId)
+        : null;
+    return { slotIdx, assigned, figure };
+  });
+
   return (
     <div className="min-h-screen w-full bg-[#F8FAFC]">
       {/* Contenedor centralizado (Estética Japonesa Limpia) */}
@@ -287,7 +285,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         {/* Notificación de perfil privado activo */}
-        {!isViewingOther && !user.isPublic && (
+        {!isViewingOther && user && !user.isPublic && (
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs shadow-xs">
             <div className="flex items-center gap-2.5">
               <Lock className="w-4 h-4 text-[#D97706] flex-shrink-0" />
@@ -297,7 +295,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <button
               onClick={() => updateProfileData({ isPublic: true })}
-              className="px-3 py-1.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-bold text-[11px] flex-shrink-0 transition-all shadow-xs cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-[11px] flex-shrink-0 transition-all shadow-xs cursor-pointer"
             >
               Hacer Público
             </button>
@@ -374,7 +372,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
             {/* Saldo de Puntos interactivo y botones */}
             <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-              {!isViewingOther ? (
+              {!isViewingOther && user ? (
                 <>
                   <button
                     onClick={onOpenPointsModal}
@@ -386,7 +384,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </span>
                     <div className="flex items-center gap-1.5 text-[#D97706] font-mono font-extrabold text-lg">
                       <Coins className="w-4 h-4 text-[#D97706] group-hover:rotate-12 transition-transform" />
-                      <span>{user.points.toLocaleString()}</span>
+                      <span>{(user?.points ?? 0).toLocaleString()}</span>
                       <span className="text-[11px] text-amber-700 font-bold">PTS</span>
                     </div>
                   </button>
@@ -544,16 +542,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* ================= 3. MÓDULOS DE VITRINAS INDEPENDIENTES (ESTILO STEAM) ================= */}
+        {/* ================= 3. VITRINAS DE COLECCIÓN ================= */}
 
-        {/* --- MÓDULO 1: Griales / Figuras Maestras (Showcase Principal) --- */}
+        {/* --- Griales y Figuras Maestras --- */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#406D50]" />
+              <Sparkles className="w-4 h-4 text-[#73985B]" />
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
-                  Módulo 1: Griales / Figuras Maestras
+                  Griales y Figuras Maestras
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Pedestal de honor para las 4 piezas más preciadas de la vitrina
@@ -561,10 +559,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
-            {!isViewingOther && (
+            {!isViewingOther && user && (
               <button
                 onClick={onOpenEditProfile}
-                className="text-xs font-medium text-[#406D50] hover:text-[#345941] flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-xs font-medium text-[#73985B] hover:text-[#5F804A] flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <span>Personalizar vitrina</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -574,7 +572,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* 4 Ranuras cuadradas destacadas con pedestal y gradiente o Estado Bloqueado */}
           {mainShowcase && !mainShowcase.unlocked ? (
-            isViewingOther ? (
+            isViewingOther || !user ? (
               <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
                 <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-[#D97706]">
                   <Lock className="w-5 h-5" />
@@ -598,13 +596,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     Expositor Bloqueado ({mainShowcase.pointCost || 100} PTS)
                   </h4>
                   <p className="text-[11px] text-slate-500 max-w-sm mx-auto mt-0.5">
-                    Desbloquea este módulo para exhibir tus 4 piezas maestras en pedestal de honor en tu perfil.
+                    Desbloquea este expositor para exhibir tus 4 piezas maestras en pedestal de honor en tu perfil.
                   </p>
                 </div>
 
                 <button
                   onClick={() => unlockShowcaseWithPoints(mainShowcase.id)}
-                  disabled={user.points < (mainShowcase.pointCost || 100)}
+                  disabled={(user?.points ?? 0) < (mainShowcase.pointCost || 100)}
                   className="px-4 py-2 rounded-lg bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-xs disabled:opacity-40 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Unlock className="w-3.5 h-3.5" />
@@ -728,14 +726,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
 
-        {/* --- MÓDULO 2: Galería de Fotografía Real --- */}
+        {/* --- Galería de Fotografía --- */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <Camera className="w-4 h-4 text-[#406D50]" />
+              <Camera className="w-4 h-4 text-[#73985B]" />
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
-                  Módulo 2: Galería de Fotografía Real
+                  Galería de Fotografía
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   Tomas reales de vitrinas, estanterías e iluminación subidas por el usuario
@@ -790,14 +788,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
 
-        {/* --- MÓDULO 3: Lanzamientos del Año / Favoritos --- */}
+        {/* --- Lanzamientos Destacados y Favoritos --- */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2.5">
-              <Calendar className="w-4 h-4 text-[#406D50]" />
+              <Calendar className="w-4 h-4 text-[#73985B]" />
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-                  <span>Módulo 3: Lanzamientos del Año / Favoritos</span>
+                  <span>Lanzamientos Destacados y Favoritos</span>
                   {yearShowcase?.unlocked ? (
                     <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20">
                       DESBLOQUEADO
@@ -882,7 +880,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 );
               })}
             </div>
-          ) : isViewingOther ? (
+          ) : isViewingOther || !user ? (
             <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
               <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center mx-auto text-[#D97706]">
                 <Lock className="w-5 h-5" />
@@ -906,7 +904,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   Expositor Bloqueado ({yearShowcase?.pointCost || 650} PTS)
                 </h4>
                 <p className="text-[11px] text-slate-500 max-w-sm mx-auto mt-0.5">
-                  Desbloquea este módulo para exhibir tus 4 figuras favoritas de la temporada directamente en tu perfil.
+                  Desbloquea este expositor para exhibir tus 4 figuras favoritas de la temporada directamente en tu perfil.
                 </p>
               </div>
 
@@ -916,8 +914,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     unlockShowcaseWithPoints(yearShowcase.id);
                   }
                 }}
-                disabled={user.points < (yearShowcase?.pointCost || 650)}
-                className="px-4 py-2 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-bold text-xs disabled:opacity-40 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                disabled={(user?.points ?? 0) < (yearShowcase?.pointCost || 650)}
+                className="px-4 py-2 rounded-lg bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-xs disabled:opacity-40 transition-all shadow-xs cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Unlock className="w-3.5 h-3.5" />
                 <span>Desbloquear Expositor ({yearShowcase?.pointCost || 650} PTS)</span>

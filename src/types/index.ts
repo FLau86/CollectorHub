@@ -50,6 +50,14 @@ export type BoxCondition =
   | 'Detalles de esquina'
   | 'Sin caja';
 
+export type ListingStatus =
+  | 'active'
+  | 'pending_confirmation'
+  | 'reserved'
+  | 'sold'
+  | 'paused'
+  | 'cancelled';
+
 export interface MarketplaceListing {
   id: string;
   figureId: string;
@@ -73,7 +81,7 @@ export interface MarketplaceListing {
   boxCondition: BoxCondition;
   description: string;
   realPhotos: string[];
-  status: 'active' | 'pending_confirmation' | 'reserved' | 'sold';
+  status: ListingStatus;
   pendingBuyerId?: string;
   pendingBuyerName?: string;
   createdAt: string;
@@ -134,6 +142,13 @@ export interface ShowcaseConfig {
   slots: ShowcaseSlot[];
 }
 
+export interface PointMovement {
+  id: string;
+  amount: number;
+  reason: string;
+  date: string;
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -146,6 +161,9 @@ export interface UserProfile {
   loginStreak: number;
   lastLoginDate: string;
   isPublic: boolean;
+  isPrivate?: boolean;
+  status?: 'active' | 'suspended';
+  pointHistory?: PointMovement[];
   customLists: string[];
   showcases: ShowcaseConfig[];
   createdAt: string;
@@ -177,6 +195,7 @@ export interface ReputationRating {
 
 export interface WishlistAlert {
   id: string;
+  userId?: string;
   figureId: string;
   figureName: string;
   listingId: string;

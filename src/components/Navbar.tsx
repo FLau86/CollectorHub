@@ -18,8 +18,9 @@ import {
   X,
   Home,
   User,
+  Shield,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, DEFAULT_GENERIC_AVATAR } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
 import { Figure } from '../types';
 
@@ -30,7 +31,8 @@ export type ActiveTab =
   | 'pictures'
   | 'marketplace'
   | 'inventory'
-  | 'profile';
+  | 'profile'
+  | 'admin';
 
 export type DatabaseSection = 'items' | 'figures' | 'goods' | 'media' | 'calendar' | 'activity';
 
@@ -40,9 +42,10 @@ interface NavbarProps {
   databaseSection?: DatabaseSection;
   onSelectDatabaseSection?: (section: DatabaseSection) => void;
   onOpenFigure: (figureId: string) => void;
-  onOpenAuthModal: () => void;
+  onOpenAuthModal: (mode?: 'login' | 'register') => void;
   onOpenEditProfile: () => void;
   onOpenPointsModal?: () => void;
+  onAfterLogout?: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
 }
@@ -56,6 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAuthModal,
   onOpenEditProfile,
   onOpenPointsModal,
+  onAfterLogout,
   searchQuery,
   setSearchQuery,
 }) => {
@@ -340,6 +344,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               <ShoppingBag className="w-3.5 h-3.5 text-[#FAF6F0]" />
               Marketplace
             </button>
+
+            {/* Exclusive Admin Panel Button (Visible ONLY when user.role === 'admin') */}
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => setActiveTab('admin')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === 'admin'
+                    ? 'bg-amber-300 text-[#1A3319] border border-amber-200 shadow-xs'
+                    : 'bg-[#1A3319]/25 hover:bg-[#1A3319]/40 text-amber-200 border border-amber-300/40'
+                }`}
+                title="Panel de Administración"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Panel Admin</span>
+              </button>
+            )}
           </nav>
         </div>
 
@@ -465,9 +485,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                 </div>
                 <img
-                  src={user.avatarUrl}
+                  src={user.avatarUrl || DEFAULT_GENERIC_AVATAR}
                   alt={user.displayName}
-                  className="w-7 h-7 rounded-lg object-cover border border-white/40"
+                  className="w-7 h-7 rounded-lg object-cover border border-white/40 bg-white"
                 />
                 <ChevronDown className="w-3.5 h-3.5 text-white/80" />
               </button>
@@ -533,13 +553,39 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                   </button>
 
+                  {/* 5. Panel Admin (solo admin) */}
+                  {user?.role === 'admin' && (
+                    <button
+                      onClick={() => {
+                        setActiveTab('admin');
+                        setShowUserDropdown(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                        activeTab === 'admin'
+                          ? 'bg-amber-50 text-amber-800 font-semibold'
+                          : 'text-amber-700 hover:bg-amber-50'
+                      }`}
+                    >
+                      <Shield className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Panel de Administración</span>
+                    </button>
+                  )}
+
                   <div className="border-t border-slate-100 my-1" />
 
                   {/* Cerrar Sesión */}
                   <button
-                    onClick={() => {
-                      logout();
+                    onClick={async () => {
                       setShowUserDropdown(false);
+                      setShowAlertsDropdown(false);
+                      setShowDatabasesDropdown(false);
+                      if (onAfterLogout) {
+                        onAfterLogout();
+                      } else {
+                        setActiveTab('home');
+                        window.scrollTo(0, 0);
+                      }
+                      await logout();
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
                   >
@@ -552,10 +598,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={onOpenAuthModal}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#FAF6F0] hover:bg-white text-[#1A3319] transition-all shadow-xs cursor-pointer"
+                onClick={() => onOpenAuthModal('login')}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/30 transition-all cursor-pointer"
               >
                 Iniciar Sesión
+              </button>
+              <button
+                onClick={() => onOpenAuthModal('register')}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FAF6F0] hover:bg-white text-[#1A3319] transition-all shadow-xs cursor-pointer"
+              >
+                Registrarse
               </button>
             </div>
           )}
@@ -607,7 +659,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           Mercado
         </button>
         <button
-          onClick={() => setActiveTab('profile')}
+          onClick={() => {
+            if (!user) {
+              onOpenAuthModal('login');
+            } else {
+              setActiveTab('profile');
+            }
+          }}
           className={`flex flex-col items-center gap-1 text-[11px] ${
             activeTab === 'profile' || activeTab === 'inventory'
               ? 'text-white font-bold'
@@ -617,6 +675,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           <User className="w-4 h-4" />
           Perfil
         </button>
+        {user?.role === 'admin' && (
+          <button
+            onClick={() => setActiveTab('admin')}
+            className={`flex flex-col items-center gap-1 text-[11px] ${
+              activeTab === 'admin' ? 'text-amber-300 font-bold' : 'text-amber-200/80'
+            }`}
+          >
+            <Shield className="w-4 h-4" />
+            Admin
+          </button>
+        )}
       </div>
     </header>
   );

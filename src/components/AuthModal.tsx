@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 interface AuthModalProps {
   onClose: () => void;
+  initialMode?: 'login' | 'register';
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
-  const { loginWithEmail, registerWithEmail, signInWithGoogle, resetPassword } = useAuth();
+export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialMode = 'login' }) => {
+  const { user, loginWithEmail, registerWithEmail, signInWithGoogle, resetPassword } = useAuth();
 
-  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -17,13 +18,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Cerrar modal automáticamente en cuanto exista un usuario autenticado
+  useEffect(() => {
+    if (user) {
+      onClose();
+    }
+  }, [user, onClose]);
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError(null);
+    setMessage(null);
+  }, [initialMode]);
+
   const handleGoogleSignIn = async () => {
     setError(null);
     setMessage(null);
     setLoading(true);
     try {
       await signInWithGoogle();
-      onClose();
     } catch (err: any) {
       setError(err?.message || 'No se pudo iniciar sesión con Google.');
     } finally {
@@ -40,17 +53,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
     try {
       if (mode === 'login') {
         await loginWithEmail(email, password);
-        onClose();
       } else if (mode === 'register') {
         await registerWithEmail(email, password, username);
-        setMessage('¡Cuenta creada con éxito! Se ha registrado tu perfil de coleccionista (+100 PTS).');
-        setTimeout(() => onClose(), 1500);
       } else if (mode === 'reset') {
         await resetPassword(email);
         setMessage('Enlace temporal para restablecer contraseña enviado a tu correo.');
       }
     } catch (err: any) {
-      setError(err?.message || 'Error en la autenticación.');
+      setError(err?.message || 'Error en la autenticación. Verifica tus credenciales.');
     } finally {
       setLoading(false);
     }
@@ -58,11 +68,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-xl">
+      <div className="bg-white border border-[#E5DFD5] rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#406D50] flex items-center justify-center font-mono font-bold text-white text-xs shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#73985B] flex items-center justify-center font-mono font-bold text-white text-xs shadow-sm">
               CH
             </div>
             <div>
@@ -135,7 +145,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="ej: AkibaHunter"
-                className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#406D50] focus:ring-1 focus:ring-[#406D50]/20 transition-all"
+                className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#73985B] focus:ring-1 focus:ring-[#73985B]/20 transition-all"
                 required
               />
             </div>
@@ -150,7 +160,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="coleccionista@gmail.com"
-              className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#406D50] focus:ring-1 focus:ring-[#406D50]/20 transition-all"
+              className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#73985B] focus:ring-1 focus:ring-[#73985B]/20 transition-all"
               required
             />
           </div>
@@ -165,21 +175,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#406D50] focus:ring-1 focus:ring-[#406D50]/20 transition-all"
+                className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#73985B] focus:ring-1 focus:ring-[#73985B]/20 transition-all"
                 required
               />
             </div>
           )}
 
           {error && (
-            <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-sm flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
               <span>{error}</span>
             </div>
           )}
           {message && (
-            <div className="p-2.5 rounded-lg bg-[#EAF3ED] border border-[#406D50]/20 text-[#2D5A3E] text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+            <div className="p-2.5 rounded-lg bg-[#EEF4EB] border border-[#73985B]/30 text-[#1A3319] text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#73985B]" />
               <span>{message}</span>
             </div>
           )}
@@ -187,7 +197,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-[#406D50] hover:bg-[#345941] text-white font-bold text-xs transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#73985B] hover:bg-[#5F804A] text-white font-bold text-xs transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
           >
             {loading
               ? 'Procesando...'
@@ -207,8 +217,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
                 ¿No tienes cuenta?{' '}
                 <button
                   type="button"
-                  onClick={() => setMode('register')}
-                  className="text-[#406D50] hover:text-[#345941] hover:underline font-semibold cursor-pointer"
+                  onClick={() => {
+                    setMode('register');
+                    setError(null);
+                    setMessage(null);
+                  }}
+                  className="text-[#73985B] hover:text-[#5F804A] hover:underline font-semibold cursor-pointer"
                 >
                   Regístrate aquí
                 </button>
@@ -216,7 +230,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               <p>
                 <button
                   type="button"
-                  onClick={() => setMode('reset')}
+                  onClick={() => {
+                    setMode('reset');
+                    setError(null);
+                    setMessage(null);
+                  }}
                   className="text-[11px] text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   ¿Olvidaste tu contraseña?
@@ -230,8 +248,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
               ¿Ya tienes cuenta?{' '}
               <button
                 type="button"
-                onClick={() => setMode('login')}
-                className="text-[#406D50] hover:text-[#345941] hover:underline font-semibold cursor-pointer"
+                onClick={() => {
+                  setMode('login');
+                  setError(null);
+                  setMessage(null);
+                }}
+                className="text-[#73985B] hover:text-[#5F804A] hover:underline font-semibold cursor-pointer"
               >
                 Inicia sesión aquí
               </button>
@@ -241,8 +263,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose }) => {
           {mode === 'reset' && (
             <button
               type="button"
-              onClick={() => setMode('login')}
-              className="text-[#406D50] hover:text-[#345941] hover:underline text-xs cursor-pointer"
+              onClick={() => {
+                setMode('login');
+                setError(null);
+                setMessage(null);
+              }}
+              className="text-[#73985B] hover:text-[#5F804A] hover:underline text-xs cursor-pointer"
             >
               ← Volver al inicio de sesión
             </button>

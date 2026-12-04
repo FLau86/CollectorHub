@@ -27,7 +27,9 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
     updateListingStatus,
     leaveReputation,
     setFigureStatus,
+    isChatThreadClosed,
   } = useCollection();
+  const threadClosed = isChatThreadClosed(listing.id);
   const { user, addPoints } = useAuth();
   const [inputText, setInputText] = useState('');
   const [isTransacted, setIsTransacted] = useState(listing.status === 'sold');
@@ -62,7 +64,7 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || threadClosed) return;
 
     sendMessage(
       listing.id,
@@ -255,9 +257,9 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
                     type="button"
                     onClick={() => setSimulatedAsSeller(true)}
                     className="text-[10px] text-[#406D50] underline font-mono cursor-pointer hover:text-[#345941]"
-                    title="Simular perspectiva de vendedor para confirmar venta"
+                    title="Confirmar trato y aceptar venta"
                   >
-                    [Aceptar Venta / Confirmar Trato]
+                    Confirmar Trato
                   </button>
                 )}
               </div>
@@ -365,24 +367,30 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
         </div>
 
         {/* Input Footer */}
-        <form
-          onSubmit={handleSend}
-          className="p-3 border-t border-slate-200 flex items-center gap-2 bg-white"
-        >
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder="Escribe un mensaje al vendedor..."
-            className="flex-1 py-2 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#406D50]"
-          />
-          <button
-            type="submit"
-            className="p-2.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white transition-all shadow-xs cursor-pointer"
+        {threadClosed ? (
+          <div className="p-3 border-t border-rose-200 bg-rose-50 text-center text-xs text-rose-700 font-medium">
+            Este hilo de conversación ha sido cerrado por moderación administrativa.
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSend}
+            className="p-3 border-t border-slate-200 flex items-center gap-2 bg-white"
           >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+            <input
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Escribe un mensaje al vendedor..."
+              className="flex-1 py-2 px-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#73985B]"
+            />
+            <button
+              type="submit"
+              className="p-2.5 rounded-lg bg-[#73985B] hover:bg-[#5F804A] text-white transition-all shadow-xs cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

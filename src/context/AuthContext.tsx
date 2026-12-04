@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Coins, Sparkles, X } from 'lucide-react';
-import { UserProfile, ShowcaseConfig } from '../types';
+import { Coins, X } from 'lucide-react';
+import { UserProfile, ShowcaseConfig, PointMovement } from '../types';
+import { DEMO_COMMUNITY_USERS } from '../data/seedFigures';
 import { auth, db } from '../lib/firebase';
 import {
   signInWithEmailAndPassword,
@@ -19,6 +20,13 @@ export interface PointToastData {
   amount: number;
   reason: string;
 }
+
+export const ACTIVE_SESSION_KEY = 'collectorhub_active_session_v1';
+export const USERS_REGISTRY_KEY = 'collectorhub_users_registry_v1';
+export const LOCAL_CREDENTIALS_KEY = 'collectorhub_local_credentials_v1';
+
+export const OFFICIAL_ADMIN_UID = 'admin-collector-official';
+export const OFFICIAL_ADMIN_EMAIL = 'collector@collectorhub.jp';
 
 export function getAuthErrorMessage(code: string): string {
   switch (code) {
@@ -42,34 +50,16 @@ export function getAuthErrorMessage(code: string): string {
     case 'auth/network-request-failed':
       return 'Error de conexión de red.';
     default:
-      return 'Error en la autenticación. Inténtalo nuevamente.';
+      return 'Error en la autenticación. Verifica tus credenciales e inténtalo nuevamente.';
   }
 }
 
-interface AuthContextType {
-  user: UserProfile | null;
-  firebaseUser: FirebaseUser | null;
-  loading: boolean;
-  loginWithEmail: (email: string, pass: string) => Promise<void>;
-  registerWithEmail: (email: string, pass: string, username: string) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  logout: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
-  addPoints: (amount: number, reason?: string) => void;
-  pointToast: PointToastData | null;
-  clearPointToast: () => void;
-  unlockShowcaseWithPoints: (showcaseId: string) => boolean;
-  updateShowcaseSlots: (showcaseId: string, slots: ShowcaseConfig['slots']) => void;
-  toggleAdminRole: () => void;
-  loginAsDemoUser: (asAdmin?: boolean) => void;
-}
-
-export const DEFAULT_GENERIC_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Crect width='100' height='100' rx='20' fill='%23FAF6F0'/%3E%3Ccircle cx='50' cy='38' r='18' fill='%23A8C39F'/%3E%3Cpath d='M22 84 C22 66 34 58 50 58 C66 58 78 66 78 84' fill='%2373985B'/%3E%3C/svg%3E";
+export const DEFAULT_GENERIC_AVATAR =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Crect width='100' height='100' rx='20' fill='%23FAF6F0'/%3E%3Ccircle cx='50' cy='38' r='18' fill='%23A8C39F'/%3E%3Cpath d='M22 84 C22 66 34 58 50 58 C66 58 78 66 78 84' fill='%2373985B'/%3E%3C/svg%3E";
 
 export function determineUserRole(email: string | null | undefined): 'admin' | 'user' {
   if (!email) return 'user';
-  return email.toLowerCase().trim() === 'collector@collectorhub.jp' ? 'admin' : 'user';
+  return email.toLowerCase().trim() === OFFICIAL_ADMIN_EMAIL ? 'admin' : 'user';
 }
 
 export const NEW_USER_SHOWCASES: ShowcaseConfig[] = [
@@ -115,7 +105,7 @@ export const NEW_USER_SHOWCASES: ShowcaseConfig[] = [
   },
 ];
 
-const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
+const DEFAULT_ADMIN_SHOWCASES: ShowcaseConfig[] = [
   {
     id: 'showcase-featured',
     type: 'featured_figures',
@@ -124,17 +114,13 @@ const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
     pointCost: 0,
     description: 'Muestra tus 5 piezas maestras más preciadas en pedestal de honor.',
     maxSlots: 5,
-    slots: [
-      { slotIndex: 0, itemType: 'figure', itemId: 'fig-001' },
-      { slotIndex: 1, itemType: 'figure', itemId: 'fig-002' },
-      { slotIndex: 2, itemType: 'figure', itemId: 'fig-003' },
-    ],
+    slots: [],
   },
   {
     id: 'showcase-photos',
     type: 'real_photos',
     title: 'Galería de Fotografía Real',
-    unlocked: false,
+    unlocked: true,
     pointCost: 350,
     description: 'Expositor fotográfico dedicado a tus mejores tomas macro y vitrinas.',
     maxSlots: 4,
@@ -144,7 +130,7 @@ const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
     id: 'showcase-favorites',
     type: 'favorites_grid',
     title: 'Grilla de Santo Grial / Grails',
-    unlocked: false,
+    unlocked: true,
     pointCost: 500,
     description: 'Expositor de alta densidad para tus adquisiciones más raras y exclusivas.',
     maxSlots: 6,
@@ -154,7 +140,7 @@ const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
     id: 'showcase-year',
     type: 'year_top',
     title: 'Lanzamientos Destacados del Año',
-    unlocked: false,
+    unlocked: true,
     pointCost: 650,
     description: 'Exhibe tus figuras favoritas adquiridas durante la temporada actual.',
     maxSlots: 4,
@@ -162,324 +148,530 @@ const DEFAULT_SHOWCASES: ShowcaseConfig[] = [
   },
 ];
 
-const DEFAULT_DEMO_USER: UserProfile = {
-  uid: 'user-01',
-  email: 'collector@collectorhub.jp',
-  displayName: 'Kenshiro_Collector',
-  avatarUrl: '/images/profilefigure.jpeg',
-  coverUrl: '/images/community2.jpeg',
-  bio: 'Coleccionista de figuras escala 1/7 y 1/4 desde 2018. Enfoque en Fate Series, Evangelion y creaciones de Alter y Max Factory. Vitrinas selladas en ambiente climatizado.',
-  role: 'admin', // Strict admin role for collector@collectorhub.jp
-  points: 850,
-  loginStreak: 5,
-  lastLoginDate: new Date().toISOString().split('T')[0],
+export const OFFICIAL_ADMIN_PROFILE: UserProfile = {
+  uid: OFFICIAL_ADMIN_UID,
+  email: OFFICIAL_ADMIN_EMAIL,
+  displayName: 'Collector Admin',
+  role: 'admin',
+  points: 9999,
+  avatarUrl: '',
+  coverUrl: '',
+  isPrivate: false,
   isPublic: true,
-  customLists: ['Favoritos de Fate', 'Joyas de Vitrina Principal', 'Futuras Ventas'],
-  showcases: DEFAULT_SHOWCASES,
-  createdAt: '2023-04-12',
+  bio: 'Cuenta administradora oficial de CollectorHub.',
+  loginStreak: 1,
+  lastLoginDate: new Date().toISOString().split('T')[0],
+  status: 'active',
+  pointHistory: [],
+  customLists: ['Favoritos'],
+  showcases: DEFAULT_ADMIN_SHOWCASES,
+  createdAt: '2023-01-01',
 };
+
+function buildInitialUsersRegistry(): UserProfile[] {
+  const communityList: UserProfile[] = Object.values(DEMO_COMMUNITY_USERS).map((u) => ({
+    ...u,
+    status: u.status || 'active',
+    isPrivate: !u.isPublic,
+    pointHistory: u.pointHistory || [],
+  }));
+  return [OFFICIAL_ADMIN_PROFILE, ...communityList];
+}
+
+function withTimeout<T>(promise: Promise<T>, ms = 6000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject({ code: 'auth/timeout', message: 'Tiempo de espera agotado en Firebase Auth.' });
+    }, ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+interface AuthContextType {
+  user: UserProfile | null;
+  allUsers: UserProfile[];
+  firebaseUser: FirebaseUser | null;
+  loading: boolean;
+  isLoading: boolean;
+  loginWithEmail: (email: string, pass: string) => Promise<void>;
+  registerWithEmail: (email: string, pass: string, username: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
+  addPoints: (amount: number, reason?: string) => void;
+  pointToast: PointToastData | null;
+  clearPointToast: () => void;
+  unlockShowcaseWithPoints: (showcaseId: string) => boolean;
+  updateShowcaseSlots: (showcaseId: string, slots: ShowcaseConfig['slots']) => void;
+  // Admin User Management (ABM)
+  adminUpdateUserPoints: (uid: string, amount: number, mode?: 'delta' | 'set') => void;
+  adminUpdateUserRole: (uid: string, role: 'user' | 'admin') => void;
+  adminToggleSuspendUser: (uid: string) => void;
+  adminDeleteUser: (uid: string) => boolean;
+}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('collectorhub_user_v2');
+
+  // Strict initial state: ALWAYS null on initialization (no mock/demo auto-login)
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [pointToast, setPointToast] = useState<PointToastData | null>(null);
+
+  // Managed users registry for Admin Panel ABM
+  const [allUsers, setAllUsers] = useState<UserProfile[]>(() => {
+    const saved = localStorage.getItem(USERS_REGISTRY_KEY);
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
-        if (parsed.avatarUrl && !parsed.avatarUrl.includes('unsplash.com')) {
-          return parsed;
+        const parsed: UserProfile[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const hasAdmin = parsed.some(
+            (u) => u.uid === OFFICIAL_ADMIN_UID || u.email.toLowerCase() === OFFICIAL_ADMIN_EMAIL
+          );
+          return hasAdmin ? parsed : [OFFICIAL_ADMIN_PROFILE, ...parsed];
         }
-      } catch (e) {
-        // fallback
+      } catch {
+        // fallback to seed
       }
     }
+    return buildInitialUsersRegistry();
+  });
+
+  // Persist users registry
+  useEffect(() => {
+    localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(allUsers));
+  }, [allUsers]);
+
+  // Clean legacy auto-login keys and restore ONLY an explicit user session if one exists
+  useEffect(() => {
+    localStorage.removeItem('collectorhub_user_v2');
     localStorage.removeItem('collectorhub_user');
     localStorage.removeItem('nipponvault_user');
-    return DEFAULT_DEMO_USER;
-  });
-  const [loading, setLoading] = useState(true);
 
-  // Sync to local storage for quick persistence
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(user));
-    } else {
-      localStorage.removeItem('collectorhub_user_v2');
-    }
-  }, [user]);
-
-  // Login Streak Check (RF-38)
-  useEffect(() => {
-    if (!user) return;
-    const today = new Date().toISOString().split('T')[0];
-    if (user.lastLoginDate !== today) {
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      const isConsecutive = user.lastLoginDate === yesterday;
-      const newStreak = isConsecutive ? user.loginStreak + 1 : 1;
-      const streakBonus = 50;
-
-      setUser((prev) =>
-        prev
-          ? {
-            ...prev,
-            loginStreak: newStreak,
-            lastLoginDate: today,
-            points: prev.points + streakBonus,
+    const savedSession = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (savedSession) {
+      try {
+        const parsed: UserProfile = JSON.parse(savedSession);
+        if (parsed && parsed.uid && parsed.email) {
+          if (parsed.status !== 'suspended') {
+            setUser(parsed);
+          } else {
+            localStorage.removeItem(ACTIVE_SESSION_KEY);
           }
-          : null
-      );
+        }
+      } catch {
+        localStorage.removeItem(ACTIVE_SESSION_KEY);
+      }
     }
+    setIsLoading(false);
   }, []);
 
-  // Firebase auth listener
+  // Upsert a user into the global users registry
+  const upsertUserInRegistry = (profile: UserProfile) => {
+    setAllUsers((prev) => {
+      const idx = prev.findIndex(
+        (u) => u.uid === profile.uid || u.email.toLowerCase() === profile.email.toLowerCase()
+      );
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], ...profile };
+        return copy;
+      }
+      return [profile, ...prev];
+    });
+  };
+
+  // Persist active session strictly after explicit auth actions
+  const persistActiveSession = (profile: UserProfile) => {
+    localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(profile));
+    upsertUserInRegistry(profile);
+    setUser(profile);
+  };
+
+  const triggerPointToast = (amount: number, reason: string) => {
+    const toastData: PointToastData = {
+      id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      amount,
+      reason,
+    };
+    setPointToast(toastData);
+    setTimeout(() => {
+      setPointToast((curr) => (curr?.id === toastData.id ? null : curr));
+    }, 4500);
+  };
+
+  // Firebase auth state listener (does NOT auto-login guest if no explicit session was saved)
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
       if (fbUser) {
-        const enforcedRole = determineUserRole(fbUser.email);
+        const hasExplicitSession = Boolean(localStorage.getItem(ACTIVE_SESSION_KEY));
+        if (!hasExplicitSession) {
+          // Do not force auto-login on startup if user has not explicitly logged in
+          return;
+        }
         try {
           const userDoc = await getDoc(doc(db, 'users', fbUser.uid));
           if (userDoc.exists()) {
             const data = userDoc.data() as UserProfile;
+            if (data.status === 'suspended') {
+              await signOut(auth).catch(() => {});
+              localStorage.removeItem(ACTIVE_SESSION_KEY);
+              setUser(null);
+              return;
+            }
+            const enforcedRole =
+              determineUserRole(fbUser.email) === 'admin' ? 'admin' : data.role || 'user';
             const syncedProfile: UserProfile = {
               ...data,
               role: enforcedRole,
             };
-            setUser(syncedProfile);
-          } else {
-            // New user profile (Clean initial state RF-3, RF-38)
-            const newProfile: UserProfile = {
-              uid: fbUser.uid,
-              email: fbUser.email || '',
-              displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
-              avatarUrl: DEFAULT_GENERIC_AVATAR,
-              coverUrl: '',
-              bio: 'Nuevo coleccionista en CollectorHub.',
-              role: enforcedRole,
-              points: 0,
-              loginStreak: 1,
-              lastLoginDate: new Date().toISOString().split('T')[0],
-              isPublic: true,
-              customLists: ['Favoritos'],
-              showcases: NEW_USER_SHOWCASES,
-              createdAt: new Date().toISOString().split('T')[0],
-            };
-            try {
-              await setDoc(doc(db, 'users', fbUser.uid), newProfile);
-            } catch (err) {
-              console.warn('Firestore write error, using local state:', err);
-            }
-            setUser(newProfile);
+            persistActiveSession(syncedProfile);
           }
         } catch (e) {
-          console.warn('Firebase error fetching user document, fallback to local user', e);
+          console.warn('Firebase error syncing user document:', e);
         }
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
   const loginWithEmail = async (email: string, pass: string) => {
+    setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, pass);
-    } catch (err: any) {
-      const code = err?.code || '';
-      if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/user-not-found' ||
-        code === 'auth/invalid-email' ||
-        code === 'auth/too-many-requests'
-      ) {
-        throw new Error(getAuthErrorMessage(code));
+      const trimmedEmail = email.trim();
+      const normalizedEmail = trimmedEmail.toLowerCase();
+      const isOfficialAdminCredentials =
+        normalizedEmail === OFFICIAL_ADMIN_EMAIL && pass === 'Timaeus78';
+
+      // Check suspension in local registry
+      const registeredUser = allUsers.find(
+        (u) => u.email.toLowerCase() === normalizedEmail
+      );
+      if (registeredUser && registeredUser.status === 'suspended' && !isOfficialAdminCredentials) {
+        throw new Error('Esta cuenta ha sido suspendida por un administrador.');
       }
-      console.warn('Firebase Auth error, fallback a estado local reactivo:', err);
-      const isCollector = determineUserRole(email) === 'admin';
-      const customUser: UserProfile = isCollector
-        ? DEFAULT_DEMO_USER
-        : {
-            uid: `user-${email.replace(/[^a-zA-Z0-9]/g, '') || Date.now()}`,
-            email,
-            displayName: email.split('@')[0],
+
+      try {
+        const cred = await withTimeout(signInWithEmailAndPassword(auth, trimmedEmail, pass), 6000);
+        const fbUser = cred.user;
+
+        if (isOfficialAdminCredentials) {
+          const existingAdmin = allUsers.find((u) => u.uid === OFFICIAL_ADMIN_UID);
+          const adminProfile: UserProfile = existingAdmin
+            ? { ...OFFICIAL_ADMIN_PROFILE, ...existingAdmin, role: 'admin', status: 'active' }
+            : OFFICIAL_ADMIN_PROFILE;
+          persistActiveSession(adminProfile);
+          return;
+        }
+
+        let profile: UserProfile | null = null;
+        try {
+          const snap = await getDoc(doc(db, 'users', fbUser.uid));
+          if (snap.exists()) {
+            profile = snap.data() as UserProfile;
+          }
+        } catch {
+          // ignore firestore read failure
+        }
+
+        if (!profile) {
+          profile = registeredUser || {
+            uid: fbUser.uid,
+            email: fbUser.email || trimmedEmail,
+            displayName: fbUser.displayName || trimmedEmail.split('@')[0] || 'Coleccionista',
             avatarUrl: DEFAULT_GENERIC_AVATAR,
             coverUrl: '',
             bio: 'Coleccionista en CollectorHub.',
-            role: 'user',
-            points: 0,
+            role: determineUserRole(fbUser.email),
+            points: 100,
             loginStreak: 1,
             lastLoginDate: new Date().toISOString().split('T')[0],
             isPublic: true,
+            isPrivate: false,
+            status: 'active',
+            pointHistory: [],
             customLists: ['Favoritos'],
             showcases: NEW_USER_SHOWCASES,
             createdAt: new Date().toISOString().split('T')[0],
           };
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(customUser));
-      setUser(customUser);
+        }
+
+        if (profile.status === 'suspended') {
+          await signOut(auth).catch(() => {});
+          throw new Error('Esta cuenta ha sido suspendida por un administrador.');
+        }
+
+        persistActiveSession(profile);
+      } catch (err: any) {
+        // Guaranteed access for Official Admin account upon ANY Firebase rejection or timeout
+        if (isOfficialAdminCredentials) {
+          const existingAdmin = allUsers.find((u) => u.uid === OFFICIAL_ADMIN_UID);
+          const adminProfile: UserProfile = existingAdmin
+            ? {
+                ...OFFICIAL_ADMIN_PROFILE,
+                ...existingAdmin,
+                uid: OFFICIAL_ADMIN_UID,
+                email: OFFICIAL_ADMIN_EMAIL,
+                displayName: existingAdmin.displayName || 'Collector Admin',
+                role: 'admin',
+                isPrivate: false,
+                isPublic: true,
+                status: 'active',
+              }
+            : OFFICIAL_ADMIN_PROFILE;
+          persistActiveSession(adminProfile);
+          return;
+        }
+
+        // Check locally registered accounts (when Firebase Auth wasn't reachable at registration time)
+        try {
+          const savedCredsRaw = localStorage.getItem(LOCAL_CREDENTIALS_KEY);
+          if (savedCredsRaw) {
+            const savedCreds: Record<string, string> = JSON.parse(savedCredsRaw);
+            if (savedCreds[normalizedEmail] && savedCreds[normalizedEmail] === pass && registeredUser) {
+              if (registeredUser.status === 'suspended') {
+                throw new Error('Esta cuenta ha sido suspendida por un administrador.');
+              }
+              persistActiveSession(registeredUser);
+              return;
+            }
+          }
+        } catch (localErr: any) {
+          if (localErr?.message?.includes('suspendida')) {
+            throw localErr;
+          }
+        }
+
+        const code = err?.code || '';
+        if (code) {
+          throw new Error(getAuthErrorMessage(code));
+        }
+        throw new Error(err?.message || 'Correo electrónico o contraseña incorrectos.');
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const registerWithEmail = async (email: string, pass: string, username: string) => {
+    setIsLoading(true);
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      const enforcedRole = determineUserRole(email);
-      const newProfile: UserProfile = {
-        uid: cred.user.uid,
-        email,
-        displayName: username || email.split('@')[0],
+      const trimmedEmail = email.trim();
+      const normalizedEmail = trimmedEmail.toLowerCase();
+      const today = new Date().toISOString().split('T')[0];
+
+      if (!trimmedEmail || !trimmedEmail.includes('@')) {
+        throw new Error('El formato del correo electrónico no es válido.');
+      }
+      if (pass.length < 6) {
+        throw new Error('La contraseña debe tener al menos 6 caracteres.');
+      }
+
+      const welcomeMovement: PointMovement = {
+        id: `pm-welcome-${Date.now()}`,
+        amount: 100,
+        reason: '+100 PTS - Bono de bienvenida',
+        date: today,
+      };
+
+      const buildNewUserProfile = (uid: string): UserProfile => ({
+        uid,
+        email: trimmedEmail,
+        displayName: username.trim() || trimmedEmail.split('@')[0],
         avatarUrl: DEFAULT_GENERIC_AVATAR,
         coverUrl: '',
         bio: 'Nuevo coleccionista en CollectorHub.',
-        role: enforcedRole,
-        points: 0,
+        role: 'user',
+        points: 100,
         loginStreak: 1,
-        lastLoginDate: new Date().toISOString().split('T')[0],
+        lastLoginDate: today,
         isPublic: true,
+        isPrivate: false,
+        status: 'active',
+        pointHistory: [welcomeMovement],
         customLists: ['Favoritos'],
         showcases: NEW_USER_SHOWCASES,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
+        createdAt: today,
+      });
+
       try {
-        await setDoc(doc(db, 'users', cred.user.uid), newProfile);
-      } catch (err) {
-        console.warn('Firestore write error:', err);
+        const cred = await withTimeout(createUserWithEmailAndPassword(auth, trimmedEmail, pass), 6000);
+        const newProfile = buildNewUserProfile(cred.user.uid);
+        try {
+          await setDoc(doc(db, 'users', cred.user.uid), newProfile);
+        } catch (fsErr) {
+          console.warn('Firestore write error during register:', fsErr);
+        }
+        persistActiveSession(newProfile);
+        triggerPointToast(100, 'Bono de bienvenida');
+      } catch (err: any) {
+        const code = err?.code || '';
+        if (
+          code === 'auth/email-already-in-use' ||
+          code === 'auth/weak-password' ||
+          code === 'auth/invalid-email'
+        ) {
+          throw new Error(getAuthErrorMessage(code));
+        }
+
+        // Fallback reactive local registration if Firebase is unavailable
+        const alreadyExistsLocally = allUsers.some(
+          (u) => u.email.toLowerCase() === normalizedEmail
+        );
+        if (alreadyExistsLocally) {
+          throw new Error('Este correo electrónico ya está registrado.');
+        }
+
+        const fallbackProfile = buildNewUserProfile(`user-${Date.now()}`);
+        try {
+          const savedCredsRaw = localStorage.getItem(LOCAL_CREDENTIALS_KEY);
+          const savedCreds: Record<string, string> = savedCredsRaw ? JSON.parse(savedCredsRaw) : {};
+          savedCreds[normalizedEmail] = pass;
+          localStorage.setItem(LOCAL_CREDENTIALS_KEY, JSON.stringify(savedCreds));
+        } catch {
+          // ignore storage issue
+        }
+        persistActiveSession(fallbackProfile);
+        triggerPointToast(100, 'Bono de bienvenida');
       }
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(newProfile));
-      setUser(newProfile);
-    } catch (err: any) {
-      const code = err?.code || '';
-      if (
-        code === 'auth/email-already-in-use' ||
-        code === 'auth/weak-password' ||
-        code === 'auth/invalid-email'
-      ) {
-        throw new Error(getAuthErrorMessage(code));
-      }
-      console.warn('Firebase register error, fallback a estado local reactivo:', err);
-      const enforcedRole = determineUserRole(email);
-      const fallbackProfile: UserProfile = {
-        uid: `user-${Date.now()}`,
-        email,
-        displayName: username || email.split('@')[0],
-        avatarUrl: DEFAULT_GENERIC_AVATAR,
-        coverUrl: '',
-        bio: 'Nuevo coleccionista en CollectorHub.',
-        role: enforcedRole,
-        points: 0,
-        loginStreak: 1,
-        lastLoginDate: new Date().toISOString().split('T')[0],
-        isPublic: true,
-        customLists: ['Favoritos'],
-        showcases: NEW_USER_SHOWCASES,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackProfile));
-      setUser(fallbackProfile);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const signInWithGoogle = async () => {
+    setIsLoading(true);
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
       const fbUser = cred.user;
       const enforcedRole = determineUserRole(fbUser.email);
+      const today = new Date().toISOString().split('T')[0];
 
       let profileData: UserProfile;
       try {
         const snap = await getDoc(doc(db, 'users', fbUser.uid));
         if (snap.exists()) {
+          const existing = snap.data() as UserProfile;
+          if (existing.status === 'suspended') {
+            await signOut(auth).catch(() => {});
+            throw new Error('Esta cuenta ha sido suspendida por un administrador.');
+          }
           profileData = {
-            ...(snap.data() as UserProfile),
-            role: enforcedRole,
+            ...existing,
+            role: enforcedRole === 'admin' ? 'admin' : existing.role || 'user',
           };
         } else {
           profileData = {
             uid: fbUser.uid,
             email: fbUser.email || '',
             displayName: fbUser.displayName || fbUser.email?.split('@')[0] || 'Coleccionista',
-            avatarUrl: DEFAULT_GENERIC_AVATAR,
+            avatarUrl: fbUser.photoURL || DEFAULT_GENERIC_AVATAR,
             coverUrl: '',
-            bio: 'Coleccionista verificado en CollectorHub.',
+            bio: 'Coleccionista en CollectorHub.',
             role: enforcedRole,
-            points: 0,
+            points: 100,
             loginStreak: 1,
-            lastLoginDate: new Date().toISOString().split('T')[0],
+            lastLoginDate: today,
             isPublic: true,
+            isPrivate: false,
+            status: 'active',
+            pointHistory: [
+              {
+                id: `pm-welcome-${Date.now()}`,
+                amount: 100,
+                reason: '+100 PTS - Bono de bienvenida',
+                date: today,
+              },
+            ],
             customLists: ['Favoritos'],
             showcases: NEW_USER_SHOWCASES,
-            createdAt: new Date().toISOString().split('T')[0],
+            createdAt: today,
           };
           try {
             await setDoc(doc(db, 'users', fbUser.uid), profileData);
           } catch (e) {
             console.warn('Firestore setDoc error:', e);
           }
+          triggerPointToast(100, 'Bono de bienvenida');
         }
-      } catch (e) {
+      } catch (e: any) {
+        if (e?.message?.includes('suspendida')) {
+          throw e;
+        }
         profileData = {
           uid: fbUser.uid,
           email: fbUser.email || '',
           displayName: fbUser.displayName || 'Coleccionista',
-          avatarUrl: DEFAULT_GENERIC_AVATAR,
+          avatarUrl: fbUser.photoURL || DEFAULT_GENERIC_AVATAR,
           coverUrl: '',
-          bio: 'Coleccionista verificado en CollectorHub.',
+          bio: 'Coleccionista en CollectorHub.',
           role: enforcedRole,
-          points: 0,
+          points: 100,
           loginStreak: 1,
-          lastLoginDate: new Date().toISOString().split('T')[0],
+          lastLoginDate: today,
           isPublic: true,
+          isPrivate: false,
+          status: 'active',
+          pointHistory: [
+            {
+              id: `pm-welcome-${Date.now()}`,
+              amount: 100,
+              reason: '+100 PTS - Bono de bienvenida',
+              date: today,
+            },
+          ],
           customLists: ['Favoritos'],
           showcases: NEW_USER_SHOWCASES,
-          createdAt: new Date().toISOString().split('T')[0],
+          createdAt: today,
         };
       }
 
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(profileData));
-      setUser(profileData);
+      persistActiveSession(profileData);
     } catch (err: any) {
       const code = err?.code || '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         throw new Error('Se canceló la ventana de autenticación de Google.');
       }
-      console.warn('Google Auth fallback a cuenta local:', err);
-      const fallbackGoogleUser: UserProfile = {
-        uid: `google-${Date.now()}`,
-        email: 'collector.google@gmail.com',
-        displayName: 'Google Collector',
-        avatarUrl: DEFAULT_GENERIC_AVATAR,
-        coverUrl: '',
-        bio: 'Cuenta verificada con Google en CollectorHub.',
-        role: 'user',
-        points: 0,
-        loginStreak: 1,
-        lastLoginDate: new Date().toISOString().split('T')[0],
-        isPublic: true,
-        customLists: ['Favoritos'],
-        showcases: NEW_USER_SHOWCASES,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
-      localStorage.setItem('collectorhub_user_v2', JSON.stringify(fallbackGoogleUser));
-      setUser(fallbackGoogleUser);
+      if (err?.message?.includes('suspendida')) {
+        throw err;
+      }
+      throw new Error(getAuthErrorMessage(code));
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const logout = async () => {
     try {
       await signOut(auth);
-    } catch (e) {
-      // ignore
+    } catch {
+      // ignore firebase signout error
     }
+    localStorage.removeItem(ACTIVE_SESSION_KEY);
+    localStorage.removeItem('collectorhub_user_v2');
+    localStorage.removeItem('collectorhub_user');
+    localStorage.removeItem('nipponvault_user');
     setUser(null);
   };
 
   const resetPassword = async (email: string) => {
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(auth, email.trim());
     } catch (err) {
       console.warn('Password reset fallback:', err);
     }
@@ -487,8 +679,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfileData = async (updates: Partial<UserProfile>) => {
     if (!user) return;
-    const updated = { ...user, ...updates };
-    setUser(updated);
+    const syncedUpdates: Partial<UserProfile> = { ...updates };
+    if (typeof updates.isPublic === 'boolean') {
+      syncedUpdates.isPrivate = !updates.isPublic;
+    } else if (typeof updates.isPrivate === 'boolean') {
+      syncedUpdates.isPublic = !updates.isPrivate;
+    }
+    const updated = { ...user, ...syncedUpdates };
+    persistActiveSession(updated);
     if (firebaseUser) {
       try {
         await setDoc(doc(db, 'users', firebaseUser.uid), updated, { merge: true });
@@ -498,25 +696,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const [pointToast, setPointToast] = useState<PointToastData | null>(null);
-
   const clearPointToast = () => setPointToast(null);
 
   const addPoints = (amount: number, reason = '¡Recompensa de coleccionista!') => {
     if (!user) return;
     const newPoints = Math.max(0, user.points + amount);
-    updateProfileData({ points: newPoints });
+    const movement: PointMovement = {
+      id: `pm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      amount,
+      reason,
+      date: new Date().toISOString().split('T')[0],
+    };
+    const nextHistory = [movement, ...(user.pointHistory || [])].slice(0, 50);
+    updateProfileData({ points: newPoints, pointHistory: nextHistory });
 
     if (amount > 0) {
-      const toastData: PointToastData = {
-        id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        amount,
-        reason,
-      };
-      setPointToast(toastData);
-      setTimeout(() => {
-        setPointToast((curr) => (curr?.id === toastData.id ? null : curr));
-      }, 4500);
+      triggerPointToast(amount, reason);
     }
   };
 
@@ -527,17 +722,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!showcase || showcase.unlocked) return false;
 
     if (user.points < showcase.pointCost) {
-      return false; // Not enough points
+      return false;
     }
 
     const updatedPoints = user.points - showcase.pointCost;
     const updatedShowcases = user.showcases.map((s) =>
       s.id === showcaseId ? { ...s, unlocked: true } : s
     );
+    const movement: PointMovement = {
+      id: `pm-unlock-${Date.now()}`,
+      amount: -showcase.pointCost,
+      reason: `Canje de vitrina: ${showcase.title}`,
+      date: new Date().toISOString().split('T')[0],
+    };
 
     updateProfileData({
       points: updatedPoints,
       showcases: updatedShowcases,
+      pointHistory: [movement, ...(user.pointHistory || [])].slice(0, 50),
     });
     return true;
   };
@@ -551,26 +753,94 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateProfileData({ showcases: updatedShowcases });
   };
 
-  // RF-8: Toggle admin role for testing admin privileges (RF-15, RF-16, RF-36)
-  const toggleAdminRole = () => {
-    if (!user) return;
-    const nextRole = user.role === 'admin' ? 'user' : 'admin';
-    updateProfileData({ role: nextRole });
+  // ================= ADMIN USER MANAGEMENT (ABM) =================
+
+  const adminUpdateUserPoints = (uid: string, amount: number, mode: 'delta' | 'set' = 'delta') => {
+    if (!user || user.role !== 'admin') return;
+    setAllUsers((prev) =>
+      prev.map((u) => {
+        if (u.uid !== uid) return u;
+        const nextPoints =
+          mode === 'set' ? Math.max(0, amount) : Math.max(0, u.points + amount);
+        const diff = nextPoints - u.points;
+        const movement: PointMovement = {
+          id: `pm-admin-${Date.now()}`,
+          amount: diff,
+          reason: `Ajuste administrativo (${diff >= 0 ? '+' : ''}${diff} PTS)`,
+          date: new Date().toISOString().split('T')[0],
+        };
+        const updatedUser: UserProfile = {
+          ...u,
+          points: nextPoints,
+          pointHistory: [movement, ...(u.pointHistory || [])].slice(0, 50),
+        };
+        if (user.uid === uid) {
+          localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(updatedUser));
+          setUser(updatedUser);
+        }
+        return updatedUser;
+      })
+    );
   };
 
-  const loginAsDemoUser = (asAdmin = true) => {
-    setUser({
-      ...DEFAULT_DEMO_USER,
-      role: asAdmin ? 'admin' : 'user',
-    });
+  const adminUpdateUserRole = (uid: string, role: 'user' | 'admin') => {
+    if (!user || user.role !== 'admin') return;
+    // Prevent removing admin role from the official admin account
+    if (uid === OFFICIAL_ADMIN_UID && role !== 'admin') return;
+
+    setAllUsers((prev) =>
+      prev.map((u) => {
+        if (u.uid !== uid) return u;
+        if (u.email.toLowerCase() === OFFICIAL_ADMIN_EMAIL && role !== 'admin') return u;
+        const updatedUser: UserProfile = { ...u, role };
+        if (user.uid === uid) {
+          localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(updatedUser));
+          setUser(updatedUser);
+        }
+        return updatedUser;
+      })
+    );
+  };
+
+  const adminToggleSuspendUser = (uid: string) => {
+    if (!user || user.role !== 'admin') return;
+    // Prevent suspending official admin or self
+    if (uid === OFFICIAL_ADMIN_UID || uid === user.uid) return;
+
+    setAllUsers((prev) =>
+      prev.map((u) => {
+        if (u.uid !== uid) return u;
+        if (u.email.toLowerCase() === OFFICIAL_ADMIN_EMAIL) return u;
+        const nextStatus = u.status === 'suspended' ? 'active' : 'suspended';
+        return { ...u, status: nextStatus };
+      })
+    );
+  };
+
+  const adminDeleteUser = (uid: string): boolean => {
+    if (!user || user.role !== 'admin') return false;
+    const target = allUsers.find((u) => u.uid === uid);
+    if (!target) return false;
+    // Strictly block self-deletion or official admin deletion
+    if (
+      target.uid === OFFICIAL_ADMIN_UID ||
+      target.email.toLowerCase() === OFFICIAL_ADMIN_EMAIL ||
+      target.uid === user.uid
+    ) {
+      return false;
+    }
+    setAllUsers((prev) => prev.filter((u) => u.uid !== uid));
+    return true;
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        allUsers,
         firebaseUser,
-        loading,
+        loading: isLoading,
+        isLoading,
         loginWithEmail,
         registerWithEmail,
         signInWithGoogle,
@@ -582,16 +852,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearPointToast,
         unlockShowcaseWithPoints,
         updateShowcaseSlots,
-        toggleAdminRole,
-        loginAsDemoUser,
+        adminUpdateUserPoints,
+        adminUpdateUserRole,
+        adminToggleSuspendUser,
+        adminDeleteUser,
       }}
     >
       {children}
 
-      {/* RF-39: Floating Toast for active points reward - Clean Japanese Matcha Style */}
+      {/* RF-39: Floating Toast for active points reward */}
       {pointToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 rounded-xl bg-white border border-[#406D50]/30 shadow-xl shadow-slate-300/40 backdrop-blur-md animate-bounce-short transition-all max-w-sm">
-          <div className="w-10 h-10 rounded-lg bg-[#EAF3ED] border border-[#406D50]/20 flex items-center justify-center flex-shrink-0 text-[#2D5A3E]">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3.5 px-4 py-3 rounded-xl bg-white border border-[#73985B]/40 shadow-xl shadow-slate-300/40 backdrop-blur-md animate-bounce-short transition-all max-w-sm">
+          <div className="w-10 h-10 rounded-lg bg-[#EEF4EB] border border-[#73985B]/20 flex items-center justify-center flex-shrink-0 text-[#1A3319]">
             <Coins className="w-5 h-5 text-[#D97706]" />
           </div>
           <div className="flex-1 min-w-0">
@@ -599,7 +871,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               <span className="font-mono font-extrabold text-sm text-[#D97706] tracking-tight">
                 +{pointToast.amount} PTS
               </span>
-              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-[#EAF3ED] text-[#2D5A3E] border border-[#406D50]/20 font-bold">
+              <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/20 font-bold">
                 Recompensa
               </span>
             </div>

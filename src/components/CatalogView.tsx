@@ -240,7 +240,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               toggleHideFigure(figure.id);
             }}
             className="absolute top-1 right-1 z-30 p-1 rounded bg-black/70 text-slate-200 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
-            title={figure.hidden ? 'Mostrar en catálogo' : 'Ocultar (Admin)'}
+            title={figure.hidden ? 'Mostrar en catálogo' : 'Ocultar del catálogo'}
           >
             {figure.hidden ? <Eye className="w-2.5 h-2.5" /> : <EyeOff className="w-2.5 h-2.5" />}
           </button>
@@ -366,7 +366,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           <button
             onClick={onOpenAddFigureModal}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-semibold text-xs shadow-xs transition-colors whitespace-nowrap ml-2"
-            title="Registrar nuevo artículo en la enciclopedia (Admin)"
+            title="Registrar nuevo artículo en el catálogo"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Nueva Entrada</span>

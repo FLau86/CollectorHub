@@ -15,6 +15,7 @@ import { AddFigureModal } from './components/AddFigureModal';
 import { AuthModal } from './components/AuthModal';
 import { PointsModal } from './components/PointsModal';
 import { ImageLightboxModal } from './components/ImageLightboxModal';
+import { AdminDashboard } from './components/AdminDashboard';
 import { MarketplaceListing } from './types';
 import { Shield, ShoppingBag, Coins, Database, Camera, Youtube, Facebook, Twitter, Mail, Info } from 'lucide-react';
 
@@ -34,6 +35,7 @@ function MainAppContent() {
   const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false);
   const [showAddFigureModal, setShowAddFigureModal] = useState<boolean>(false);
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [showPointsModal, setShowPointsModal] = useState<boolean>(false);
   const [activeChatListing, setActiveChatListing] = useState<MarketplaceListing | null>(null);
 
@@ -43,6 +45,42 @@ function MainAppContent() {
     title?: string;
     subtitle?: string;
   } | null>(null);
+
+  // Reset modals and redirect to home immediately upon logout
+  const handleAfterLogout = () => {
+    setShowEditProfileModal(false);
+    setShowAddFigureModal(false);
+    setShowAuthModal(false);
+    setShowPointsModal(false);
+    setActiveChatListing(null);
+    setLightboxData(null);
+    setSelectedFigureId(null);
+    setViewedUserId(null);
+    setActiveTab('home');
+    window.scrollTo(0, 0);
+  };
+
+  // Observe user state: close session-bound modals and redirect protected views to home when user === null
+  useEffect(() => {
+    if (user === null) {
+      setShowEditProfileModal(false);
+      setShowAddFigureModal(false);
+      setShowPointsModal(false);
+      setActiveChatListing(null);
+      if (
+        activeTab === 'admin' ||
+        activeTab === 'inventory' ||
+        (activeTab === 'profile' && !viewedUserId)
+      ) {
+        setSelectedFigureId(null);
+        setActiveTab('home');
+        window.scrollTo(0, 0);
+      }
+    } else if (activeTab === 'admin' && user.role !== 'admin') {
+      setActiveTab('home');
+      window.scrollTo(0, 0);
+    }
+  }, [activeTab, user, viewedUserId]);
 
   // Browser native history back/forward support for profiles
   useEffect(() => {
@@ -110,6 +148,9 @@ function MainAppContent() {
       <Navbar
         activeTab={activeTab}
         setActiveTab={(tab) => {
+          if (tab === 'admin' && (!user || user.role !== 'admin')) {
+            return;
+          }
           if (tab === 'profile') {
             setViewedUserId(null);
           }
@@ -122,9 +163,13 @@ function MainAppContent() {
         databaseSection={databaseSection}
         onSelectDatabaseSection={handleSelectDatabaseSection}
         onOpenFigure={handleOpenFigure}
-        onOpenAuthModal={() => setShowAuthModal(true)}
+        onOpenAuthModal={(mode = 'login') => {
+          setAuthModalMode(mode);
+          setShowAuthModal(true);
+        }}
         onOpenEditProfile={() => setShowEditProfileModal(true)}
         onOpenPointsModal={() => setShowPointsModal(true)}
+        onAfterLogout={handleAfterLogout}
         searchQuery={searchQuery}
         setSearchQuery={(q) => {
           setSearchQuery(q);
@@ -248,6 +293,16 @@ function MainAppContent() {
                 }}
               />
             )}
+
+            {/* 8. ADMIN PANEL (EXCLUSIVE TO ROLE === 'admin') */}
+            {activeTab === 'admin' && (
+              <AdminDashboard
+                onBackToHome={() => {
+                  setActiveTab('home');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            )}
           </>
         )}
       </main>
@@ -355,7 +410,12 @@ function MainAppContent() {
         <AddFigureModal onClose={() => setShowAddFigureModal(false)} />
       )}
 
-      {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
+      {showAuthModal && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setShowAuthModal(false)}
+        />
+      )}
 
       {showPointsModal && (
         <PointsModal

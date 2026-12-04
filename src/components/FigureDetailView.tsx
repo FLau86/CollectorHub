@@ -622,7 +622,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
               <div className="flex items-center gap-2">
                 <Camera className="w-4 h-4 text-[#406D50]" />
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                  Fotos de la Comunidad (Experiencia Real)
+                  Fotos de la Comunidad
                 </h3>
               </div>
 
@@ -644,8 +644,8 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
 
                 <label className="flex flex-col items-center justify-center p-3 border border-dashed border-slate-300 hover:border-[#406D50] rounded-lg bg-white cursor-pointer transition-colors">
                   <ImageIcon className="w-5 h-5 text-slate-400 mb-1" />
-                  <span className="text-xs text-slate-700 font-medium">Seleccionar archivo de imagen</span>
-                  <span className="text-[10px] text-slate-400 font-mono">PNG, JPG, WEBP (Base64)</span>
+                  <span className="text-xs text-slate-700 font-medium">Subir imagen</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Formatos admitidos: PNG, JPG, WEBP</span>
                   <input
                     type="file"
                     accept="image/*"

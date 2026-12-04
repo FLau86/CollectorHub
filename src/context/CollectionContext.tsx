@@ -4,6 +4,7 @@ import {
   UserCollectionItem,
   CollectionStatus,
   MarketplaceListing,
+  ListingStatus,
   Review,
   UserPhoto,
   ChatMessage,
@@ -16,7 +17,7 @@ import {
   INITIAL_REVIEWS,
   INITIAL_USER_PHOTOS,
 } from '../data/seedFigures';
-import { useAuth } from './AuthContext';
+import { useAuth, DEFAULT_GENERIC_AVATAR } from './AuthContext';
 
 interface CollectionContextType {
   figures: Figure[];
@@ -25,6 +26,7 @@ interface CollectionContextType {
   reviews: Review[];
   userPhotos: UserPhoto[];
   chats: ChatMessage[];
+  closedChatThreads: string[];
   wishlistAlerts: WishlistAlert[];
   // Collection actions
   setFigureStatus: (figureId: string, status: CollectionStatus | null) => void;
@@ -41,23 +43,30 @@ interface CollectionContextType {
     totalValueJPY: number;
     totalValueUSD: number;
   };
-  // Figure management (Admin RF-15, RF-16)
+  // Figure management (Admin RF-15, RF-16, ABM)
   addFigure: (figure: Omit<Figure, 'id' | 'rating' | 'reviewsCount'>) => void;
   updateFigure: (id: string, updates: Partial<Figure>) => void;
+  deleteFigure: (id: string) => void;
   toggleHideFigure: (id: string) => void;
   // Marketplace actions
   createListing: (listing: Omit<MarketplaceListing, 'id' | 'createdAt' | 'sellerReputation'>) => void;
   updateListingStatus: (
     id: string,
-    status: 'active' | 'pending_confirmation' | 'reserved' | 'sold',
+    status: ListingStatus,
     buyerId?: string,
     buyerName?: string
   ) => void;
   updateListingDetails: (id: string, priceJPY: number, description: string) => void;
+  adminUpdateListing: (id: string, updates: Partial<MarketplaceListing>) => void;
+  deleteListing: (id: string) => void;
   leaveReputation: (rating: Omit<ReputationRating, 'id' | 'date'>) => void;
-  // Chat actions
+  // Chat actions & Moderation
   sendMessage: (listingId: string, listingTitle: string, receiverId: string, receiverName: string, text: string) => void;
   getMessagesForListing: (listingId: string) => ChatMessage[];
+  deleteChatMessage: (messageId: string) => void;
+  toggleCloseChatThread: (listingId: string) => void;
+  deleteChatThread: (listingId: string) => void;
+  isChatThreadClosed: (listingId: string) => boolean;
   // Review actions
   addReview: (figureId: string, rating: number, comment: string) => void;
   deleteReview: (reviewId: string) => void;
@@ -259,29 +268,38 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     ];
   });
 
-  // 7. Wishlist Alerts (RF-30)
-  const [wishlistAlerts, setWishlistAlerts] = useState<WishlistAlert[]>(() => {
-    const saved = localStorage.getItem('collectorhub_wishlist_alerts_v2');
+  // 6.5 Closed Chat Threads (Admin Moderation)
+  const [closedChatThreads, setClosedChatThreads] = useState<string[]>(() => {
+    const saved = localStorage.getItem('collectorhub_closed_chats_v1');
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
-    return [
-      {
-        id: 'w-alert-1',
-        figureId: 'fig-002',
-        figureName: 'Hitori Gotoh - 1/7 Scale Figure',
-        listingId: 'list-002',
-        priceJPY: 18500,
-        sellerName: 'KuroganeCollector',
-        createdAt: '2024-10-18',
-        read: false,
-      },
-    ];
+    return [];
   });
+
+  // 7. Wishlist Alerts (RF-30) — Strictly empty [] by default (no hardcoded alerts)
+  const [allWishlistAlerts, setAllWishlistAlerts] = useState<WishlistAlert[]>(() => {
+    localStorage.removeItem('collectorhub_wishlist_alerts_v2');
+    const saved = localStorage.getItem('collectorhub_wishlist_alerts_v3');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // fallback
+      }
+    }
+    return [];
+  });
+
+  // Scope alerts strictly to active logged-in user (new users / guests always see [])
+  const wishlistAlerts = React.useMemo(() => {
+    if (!user) return [];
+    return allWishlistAlerts.filter((a) => a.userId === user.uid);
+  }, [allWishlistAlerts, user]);
 
   // Sync state changes to localStorage
   useEffect(() => {
@@ -309,8 +327,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [chats]);
 
   useEffect(() => {
-    localStorage.setItem('collectorhub_wishlist_alerts_v2', JSON.stringify(wishlistAlerts));
-  }, [wishlistAlerts]);
+    localStorage.setItem('collectorhub_closed_chats_v1', JSON.stringify(closedChatThreads));
+  }, [closedChatThreads]);
+
+  useEffect(() => {
+    localStorage.setItem('collectorhub_wishlist_alerts_v3', JSON.stringify(allWishlistAlerts));
+  }, [allWishlistAlerts]);
 
   // Set collection status (RF-18, RF-19, RF-20, RF-21)
   const setFigureStatus = (figureId: string, status: CollectionStatus | null) => {
@@ -348,14 +370,14 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const getFigureStatus = (figureId: string): CollectionStatus | null => {
-    const currentUserId = user?.uid || 'user-01';
-    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === currentUserId);
+    if (!user) return null;
+    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === user.uid);
     return item ? item.status : null;
   };
 
   const getCustomListsForFigure = (figureId: string): string[] => {
-    const currentUserId = user?.uid || 'user-01';
-    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === currentUserId);
+    if (!user) return [];
+    const item = collectionItems.find((ci) => ci.figureId === figureId && ci.userId === user.uid);
     return item ? item.customLists : [];
   };
 
@@ -393,8 +415,8 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const removeFigureFromCollection = (figureId: string) => {
-    const currentUserId = user?.uid || 'user-01';
-    setCollectionItems((prev) => prev.filter((i) => !(i.figureId === figureId && i.userId === currentUserId)));
+    if (!user) return;
+    setCollectionItems((prev) => prev.filter((i) => !(i.figureId === figureId && i.userId === user.uid)));
   };
 
   const createCustomList = (listName: string) => {
@@ -408,8 +430,16 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // RF-25: Statistics Calculation (Filtrado estricto por usuario actual)
   const collectionStats = React.useMemo(() => {
-    const currentUserId = user?.uid || 'user-01';
-    const userItems = collectionItems.filter((i) => i.userId === currentUserId);
+    if (!user) {
+      return {
+        totalOwned: 0,
+        totalOrdered: 0,
+        totalWished: 0,
+        totalValueJPY: 0,
+        totalValueUSD: 0,
+      };
+    }
+    const userItems = collectionItems.filter((i) => i.userId === user.uid);
     const ownedItems = userItems.filter((i) => i.status === 'owned');
     const orderedItems = userItems.filter((i) => i.status === 'ordered');
     const wishedItems = userItems.filter((i) => i.status === 'wished');
@@ -429,9 +459,9 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       totalValueJPY: totalJPY,
       totalValueUSD: totalUSD,
     };
-  }, [collectionItems, figures, user?.uid]);
+  }, [collectionItems, figures, user]);
 
-  // Admin Figure Management (RF-15, RF-16)
+  // Admin Figure Management (RF-15, RF-16, ABM)
   const addFigure = (newFigureData: Omit<Figure, 'id' | 'rating' | 'reviewsCount'>) => {
     const newFig: Figure = {
       ...newFigureData,
@@ -447,6 +477,11 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setFigures((prev) =>
       prev.map((fig) => (fig.id === id ? { ...fig, ...updates } : fig))
     );
+  };
+
+  const deleteFigure = (id: string) => {
+    setFigures((prev) => prev.filter((fig) => fig.id !== id));
+    setCollectionItems((prev) => prev.filter((ci) => ci.figureId !== id));
   };
 
   const toggleHideFigure = (id: string) => {
@@ -475,29 +510,28 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     addPoints(50, 'Publicar anuncio en Marketplace');
 
     // RF-30: Check if this figure is in the user's Wishlist!
-    const isWished = collectionItems.some(
+    const wishedUsers = collectionItems.filter(
       (c) => c.figureId === listingData.figureId && c.status === 'wished'
     );
-    if (isWished) {
-      setWishlistAlerts((prev) => [
-        {
-          id: `alert-${Date.now()}`,
-          figureId: listingData.figureId,
-          figureName: listingData.figureName,
-          listingId: newListingId,
-          priceJPY: listingData.priceJPY,
-          sellerName: listingData.sellerName,
-          createdAt: new Date().toISOString().split('T')[0],
-          read: false,
-        },
-        ...prev,
-      ]);
+    if (wishedUsers.length > 0) {
+      const newAlerts: WishlistAlert[] = wishedUsers.map((wu) => ({
+        id: `alert-${Date.now()}-${wu.userId}`,
+        userId: wu.userId,
+        figureId: listingData.figureId,
+        figureName: listingData.figureName,
+        listingId: newListingId,
+        priceJPY: listingData.priceJPY,
+        sellerName: listingData.sellerName,
+        createdAt: new Date().toISOString().split('T')[0],
+        read: false,
+      }));
+      setAllWishlistAlerts((prev) => [...newAlerts, ...prev]);
     }
   };
 
   const updateListingStatus = (
     id: string,
-    status: 'active' | 'pending_confirmation' | 'reserved' | 'sold',
+    status: ListingStatus,
     buyerId?: string,
     buyerName?: string
   ) => {
@@ -531,6 +565,25 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           : item
       )
     );
+  };
+
+  const adminUpdateListing = (id: string, updates: Partial<MarketplaceListing>) => {
+    setListings((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const nextPriceJPY = updates.priceJPY ?? item.priceJPY;
+        return {
+          ...item,
+          ...updates,
+          priceJPY: nextPriceJPY,
+          priceUSD: updates.priceUSD ?? Math.round(nextPriceJPY / 150),
+        };
+      })
+    );
+  };
+
+  const deleteListing = (id: string) => {
+    setListings((prev) => prev.filter((item) => item.id !== id));
   };
 
   const leaveReputation = (rating: Omit<ReputationRating, 'id' | 'date'>) => {
@@ -578,6 +631,27 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return chats.filter((c) => c.listingId === listingId);
   };
 
+  const deleteChatMessage = (messageId: string) => {
+    setChats((prev) => prev.filter((m) => m.id !== messageId));
+  };
+
+  const toggleCloseChatThread = (listingId: string) => {
+    setClosedChatThreads((prev) =>
+      prev.includes(listingId)
+        ? prev.filter((id) => id !== listingId)
+        : [...prev, listingId]
+    );
+  };
+
+  const deleteChatThread = (listingId: string) => {
+    setChats((prev) => prev.filter((m) => m.listingId !== listingId));
+    setClosedChatThreads((prev) => prev.filter((id) => id !== listingId));
+  };
+
+  const isChatThreadClosed = (listingId: string) => {
+    return closedChatThreads.includes(listingId);
+  };
+
   // Reviews (RF-33, RF-34, RF-35, RF-36)
   const addReview = (figureId: string, rating: number, comment: string) => {
     if (!user) return;
@@ -586,7 +660,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       figureId,
       userId: user.uid,
       userName: user.displayName,
-      userAvatar: user.avatarUrl,
+      userAvatar: user.avatarUrl || DEFAULT_GENERIC_AVATAR,
       rating,
       comment,
       createdAt: new Date().toISOString().split('T')[0],
@@ -648,7 +722,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       figureName,
       userId: user.uid,
       userName: user.displayName,
-      userAvatar: user.avatarUrl,
+      userAvatar: user.avatarUrl || DEFAULT_GENERIC_AVATAR,
       photoUrl,
       caption,
       likes: 0,
@@ -682,13 +756,14 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const markAlertAsRead = (alertId: string) => {
-    setWishlistAlerts((prev) =>
+    setAllWishlistAlerts((prev) =>
       prev.map((a) => (a.id === alertId ? { ...a, read: true } : a))
     );
   };
 
   const clearAllAlerts = () => {
-    setWishlistAlerts([]);
+    if (!user) return;
+    setAllWishlistAlerts((prev) => prev.filter((a) => a.userId !== user.uid));
   };
 
   return (
@@ -700,6 +775,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         reviews,
         userPhotos,
         chats,
+        closedChatThreads,
         wishlistAlerts,
         setFigureStatus,
         getFigureStatus,
@@ -710,13 +786,20 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         collectionStats,
         addFigure,
         updateFigure,
+        deleteFigure,
         toggleHideFigure,
         createListing,
         updateListingStatus,
         updateListingDetails,
+        adminUpdateListing,
+        deleteListing,
         leaveReputation,
         sendMessage,
         getMessagesForListing,
+        deleteChatMessage,
+        toggleCloseChatThread,
+        deleteChatThread,
+        isChatThreadClosed,
         addReview,
         deleteReview,
         toggleHelpfulReview,

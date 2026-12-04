@@ -130,7 +130,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
           <div className="flex items-center gap-2.5">
             <Settings className="w-5 h-5 text-[#406D50]" />
             <h3 className="text-base font-bold text-slate-900">
-              Personalización de Perfil (Estilo Steam)
+              Personalización de Perfil
             </h3>
           </div>
 
@@ -138,7 +138,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
             {/* User points balance */}
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#D97706] font-mono text-xs font-semibold">
               <Coins className="w-3.5 h-3.5" />
-              <span>{user.points.toLocaleString()} PTS</span>
+              <span>{(user?.points ?? 0).toLocaleString()} PTS</span>
             </div>
 
             <button
@@ -176,7 +176,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
           </button>
         </div>
 
-        {/* TAB 1: SHOWCASES MANAGER (RF-40 - STEAM STYLE) */}
+        {/* TAB 1: SHOWCASES MANAGER */}
         {activeTab === 'showcases' && (
           <div className="space-y-5 max-h-[65vh] overflow-y-auto pr-1">
             <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
@@ -343,7 +343,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
                 <label className="block text-slate-600 font-mono uppercase text-[10px] font-medium">
-                  Foto de Avatar (Subida de archivo local)
+                  FOTO DE AVATAR
                 </label>
                 <div className="flex items-center gap-3">
                   {avatarUrl ? (
@@ -381,7 +381,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer font-medium text-[11px] transition-colors"
                     >
                       <ImageIcon className="w-3.5 h-3.5 text-[#406D50]" />
-                      {avatarUrl ? 'Cambiar archivo' : 'Elegir imagen local'}
+                      {avatarUrl ? 'Cambiar imagen' : 'Subir imagen'}
                     </label>
                     {avatarUrl && (
                       <button
@@ -398,7 +398,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
 
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
                 <label className="block text-slate-600 font-mono uppercase text-[10px] font-medium">
-                  Portada de Fondo (Subida de archivo local)
+                  PORTADA DE FONDO
                 </label>
                 <div className="flex items-center gap-3">
                   {coverUrl ? (
@@ -436,7 +436,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer font-medium text-[11px] transition-colors"
                     >
                       <ImageIcon className="w-3.5 h-3.5 text-[#406D50]" />
-                      {coverUrl ? 'Cambiar archivo' : 'Elegir imagen local'}
+                      {coverUrl ? 'Cambiar imagen' : 'Subir imagen'}
                     </label>
                     {coverUrl && (
                       <button
@@ -561,7 +561,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customImage) {
-      setLocalError('Por favor selecciona una foto local primero.');
+      setLocalError('Por favor selecciona una imagen primero.');
       return;
     }
     onAssignCustom(
@@ -635,7 +635,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
                 : 'text-slate-600 hover:text-slate-900 bg-slate-100'
             }`}
           >
-            Subir Foto Local (RF-40)
+            Subir Imagen
           </button>
         </div>
 
@@ -664,7 +664,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
               <div className="py-10 text-center text-slate-400 text-xs space-y-1">
                 <p>No has subido fotos en la comunidad todavía.</p>
                 <p className="text-[11px] text-slate-500">
-                  Usa la pestaña "Subir Foto Local" o la sección de Pictures para añadir tomas.
+                  Usa la pestaña "Subir Imagen" o la sección de Pictures para añadir tomas.
                 </p>
               </div>
             ) : (
@@ -758,7 +758,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
           <form onSubmit={handleCustomSubmit} className="space-y-3.5 text-xs">
             <div>
               <label className="block text-slate-600 mb-1 font-mono uppercase text-[10px] font-medium">
-                Foto Local de la Figura o Vitrina
+                Imagen de la Figura o Vitrina
               </label>
               <div className="flex items-center gap-3">
                 {customImage ? (
@@ -797,7 +797,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer font-medium text-[11px] transition-colors"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[#406D50]" />
-                    {customImage ? 'Cambiar archivo' : 'Elegir foto local (Base64)'}
+                    {customImage ? 'Cambiar imagen' : 'Subir imagen'}
                   </label>
                 </div>
               </div>

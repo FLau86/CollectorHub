@@ -451,12 +451,12 @@ export const PicturesView: React.FC<PicturesViewProps> = ({
               {/* Campo común: Archivo de Imagen */}
               <div>
                 <label className="block text-slate-600 mb-1 font-mono text-[10px] uppercase font-medium">
-                  Archivo de Imagen Local
+                  Fotografía
                 </label>
                 <label className="flex flex-col items-center justify-center p-4 border border-dashed border-slate-300 hover:border-[#406D50] rounded-xl bg-slate-50 cursor-pointer transition-colors">
                   <UploadCloud className="w-6 h-6 text-[#406D50] mb-1" />
-                  <span className="text-slate-800 font-medium">Seleccionar fotografía local</span>
-                  <span className="text-[10px] text-slate-400 font-mono">PNG, JPG, JPEG, WEBP</span>
+                  <span className="text-slate-800 font-medium">Subir imagen</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Formatos admitidos: PNG, JPG, JPEG, WEBP</span>
                   <input
                     type="file"
                     accept="image/*"

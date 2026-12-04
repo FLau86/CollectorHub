@@ -70,7 +70,7 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[#406D50]" />
             <h3 className="text-base font-bold text-slate-900">
-              Registrar Nuevo Artículo en Base de Datos (Admin RF-15)
+              Registrar Nuevo Artículo en el Catálogo
             </h3>
           </div>
           <button
@@ -228,7 +228,7 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
           {/* Main Image File Upload */}
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
             <label className="block text-slate-600 font-mono uppercase text-[10px] font-medium">
-              Foto Principal Oficial (Subida local de archivo)
+              Foto Principal Oficial
             </label>
             <div className="flex items-center gap-3">
               {imageUrl ? (
@@ -266,7 +266,7 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 cursor-pointer font-medium text-[11px] transition-colors"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#406D50]" />
-                  {imageUrl ? 'Cambiar foto principal' : 'Seleccionar archivo local'}
+                  {imageUrl ? 'Cambiar imagen' : 'Subir imagen'}
                 </label>
                 {imageUrl && (
                   <button
@@ -285,7 +285,7 @@ export const AddFigureModal: React.FC<AddFigureModalProps> = ({ onClose }) => {
           <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-slate-600 font-mono uppercase text-[10px] font-medium">
-                Galería Adicional Oficial (Múltiples fotos locales)
+                Galería de Imágenes Adicionales
               </label>
               <span className="text-[10px] text-slate-400 font-mono">
                 {galleryImages.length} fotos cargadas

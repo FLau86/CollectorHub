@@ -381,6 +381,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           Vendido ✓
                         </span>
                       )}
+                      {listing.status === 'paused' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-300">
+                          ⏸ Pausado
+                        </span>
+                      )}
+                      {listing.status === 'cancelled' && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          ✕ Cancelado
+                        </span>
+                      )}
                     </div>
 
                     <h3
@@ -455,6 +465,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                           </button>
                         )}
                       </div>
+                    ) : listing.status === 'paused' ? (
+                      <span className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 font-mono text-xs font-semibold border border-slate-200">
+                        Anuncio Pausado
+                      </span>
+                    ) : listing.status === 'cancelled' ? (
+                      <span className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-mono text-xs font-semibold border border-rose-200">
+                        Venta Cancelada
+                      </span>
                     ) : listing.status === 'sold' ? (
                       <div className="flex items-center gap-1.5">
                         <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold border border-slate-200">
@@ -728,12 +746,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {/* Carga Local de Fotos Reales (RF-27) */}
               <div>
                 <label className="block text-slate-600 mb-1 font-mono uppercase text-[10px] font-medium">
-                  Fotos Reales del Artículo (Carga local / archivo)
+                  Fotografías Reales del Artículo
                 </label>
                 <label className="flex flex-col items-center justify-center p-3.5 border border-dashed border-slate-300 hover:border-[#406D50] rounded-lg bg-slate-50 cursor-pointer transition-colors">
                   <ImageIcon className="w-5 h-5 text-slate-400 mb-1" />
-                  <span className="text-xs text-slate-700 font-medium">Seleccionar fotos desde tu dispositivo</span>
-                  <span className="text-[10px] text-slate-400 font-mono">PNG, JPG, WEBP (conversión local Base64)</span>
+                  <span className="text-xs text-slate-700 font-medium">Subir imágenes</span>
+                  <span className="text-[10px] text-slate-400 font-mono">Formatos admitidos: PNG, JPG, WEBP</span>
                   <input
                     type="file"
                     accept="image/*"

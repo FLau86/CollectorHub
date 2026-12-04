@@ -63,7 +63,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
                 Puntos & Recompensas Comunitarias
               </h2>
               <p className="text-xs text-slate-500 font-mono">
-                Sistema de reputación y personalización de vitrinas (RF-38 a RF-40)
+                Programa de fidelidad, reputación y vitrinas de colección
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
           <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200 flex items-center justify-between">
             <div>
               <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider block">
-                Racha de Conexión Diaria (RF-38)
+                Racha de Conexión Diaria
               </span>
               <div className="flex items-baseline gap-2 mt-1">
                 <span className="text-2xl sm:text-3xl font-extrabold font-mono text-orange-600">
@@ -136,12 +136,43 @@ export const PointsModal: React.FC<PointsModalProps> = ({
           </div>
         </div>
 
+        {/* 1.5 Historial Reciente de Movimientos de Puntos */}
+        {user.pointHistory && user.pointHistory.length > 0 && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight">
+              Últimos Movimientos de Puntos
+            </h3>
+            <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+              {user.pointHistory.slice(0, 6).map((mov) => (
+                <div
+                  key={mov.id}
+                  className="flex items-center justify-between text-xs bg-white px-2.5 py-1.5 rounded-lg border border-slate-200"
+                >
+                  <div className="min-w-0">
+                    <span className="font-medium text-slate-800 block truncate">{mov.reason}</span>
+                    <span className="text-[10px] font-mono text-slate-400">{mov.date}</span>
+                  </div>
+                  <span
+                    className={`font-mono font-bold text-xs px-2 py-0.5 rounded ${
+                      mov.amount >= 0
+                        ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+                        : 'text-rose-700 bg-rose-50 border border-rose-200'
+                    }`}
+                  >
+                    {mov.amount >= 0 ? `+${mov.amount}` : mov.amount} PTS
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 2. Tabla Explicativa de Recompensas Comunitarias (RF-39) */}
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
               <Award className="w-4 h-4 text-[#406D50]" />
-              ¿Cómo Ganar Más Puntos? (RF-39)
+              ¿Cómo Ganar Más Puntos?
             </h3>
             <span className="text-[10px] font-mono text-slate-500">
               Bonificaciones automáticas
@@ -217,7 +248,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
             <div>
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#406D50]" />
-                Expositores & Vitrinas Canjeables para Perfil (RF-40)
+                Expositores y Vitrinas Canjeables
               </h3>
               <p className="text-[11px] text-slate-500">
                 Canjea tus puntos para desbloquear nuevos módulos de exhibición interactiva.
@@ -309,7 +340,7 @@ export const PointsModal: React.FC<PointsModalProps> = ({
         {/* Pie del modal */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
           <span className="text-slate-400 text-[11px] font-mono">
-            CollectorHub Rewards • Persistencia sincronizada
+            CollectorHub Rewards • Programa Oficial de Coleccionistas
           </span>
           <button
             onClick={onClose}
