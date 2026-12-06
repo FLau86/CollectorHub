@@ -248,9 +248,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return buildInitialUsersRegistry();
   });
 
-  // Persist users registry
+  // Persist users registry (protected against QuotaExceededError)
   useEffect(() => {
-    localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(allUsers));
+    try {
+      localStorage.setItem(USERS_REGISTRY_KEY, JSON.stringify(allUsers));
+    } catch (e) {
+      console.warn('No se pudo sincronizar el registro completo de usuarios en almacenamiento local:', e);
+    }
   }, [allUsers]);
 
   // Clean legacy auto-login keys and restore ONLY an explicit user session if one exists
@@ -292,9 +296,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  // Persist active session strictly after explicit auth actions
+  // Persist active session strictly after explicit auth actions (with QuotaExceededError guard)
   const persistActiveSession = (profile: UserProfile) => {
-    localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(profile));
+    try {
+      localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(profile));
+    } catch (err) {
+      console.error('Error al guardar sesión en almacenamiento local:', err);
+      throw new Error(
+        'No se pudieron guardar los cambios porque la imagen excede el espacio disponible. Intenta con una imagen más liviana.'
+      );
+    }
     upsertUserInRegistry(profile);
     setUser(profile);
   };

@@ -204,3 +204,23 @@ export interface WishlistAlert {
   createdAt: string;
   read: boolean;
 }
+
+export type ViewType =
+  | 'home'
+  | 'catalog'
+  | 'calendar'
+  | 'pictures'
+  | 'marketplace'
+  | 'inventory'
+  | 'profile'
+  | 'admin'
+  | 'figure-detail';
+
+export interface NavHistoryEntry {
+  view: ViewType;
+  figureId?: string | null;
+  listingId?: string | null;
+  databaseSection?: 'items' | 'figures' | 'goods' | 'media' | 'calendar' | 'activity';
+  viewedUserId?: string | null;
+  label: string;
+}

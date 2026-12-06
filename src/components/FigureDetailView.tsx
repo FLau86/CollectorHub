@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Star,
@@ -16,12 +16,43 @@ import {
   Check,
   ChevronDown,
 } from 'lucide-react';
-import { Figure, CollectionStatus } from '../types';
+import { Figure, CollectionStatus, NavHistoryEntry } from '../types';
 import { useCollection } from '../context/CollectionContext';
 import { useAuth } from '../context/AuthContext';
 
+function getDynamicBackLabel(previousEntry?: NavHistoryEntry | null): string {
+  if (!previousEntry) return 'Volver';
+  switch (previousEntry.view) {
+    case 'home':
+      return 'Volver al Inicio';
+    case 'catalog':
+      return 'Volver al Catálogo';
+    case 'calendar':
+      return 'Volver al Calendario';
+    case 'marketplace':
+      return 'Volver al Marketplace';
+    case 'pictures':
+      return 'Volver a Pictures';
+    case 'profile':
+    case 'inventory':
+      return 'Volver al Perfil';
+    case 'admin':
+      return 'Volver al Panel Admin';
+    case 'figure-detail': {
+      const shortName =
+        previousEntry.label.length > 26
+          ? previousEntry.label.slice(0, 25).trimEnd() + '…'
+          : previousEntry.label;
+      return `Volver a ${shortName}`;
+    }
+    default:
+      return 'Volver';
+  }
+}
+
 interface FigureDetailViewProps {
   figureId: string;
+  previousEntry?: NavHistoryEntry | null;
   onBack: () => void;
   onSelectRelatedFigure: (id: string) => void;
   onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
@@ -30,6 +61,7 @@ interface FigureDetailViewProps {
 
 export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   figureId,
+  previousEntry = null,
   onBack,
   onSelectRelatedFigure,
   onOpenLightbox,
@@ -61,6 +93,15 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   const [activePhoto, setActivePhoto] = useState<string>(
     figure ? figure.image : ''
   );
+
+  // Sync gallery and transient UI state when switching between related figures
+  useEffect(() => {
+    setActivePhoto(figure ? figure.image : '');
+    setShowCustomListsMenu(false);
+    setShowUploadModal(false);
+  }, [figureId, figure?.image]);
+
+  const backLabel = getDynamicBackLabel(previousEntry);
 
   // Review form states
   const [reviewRating, setReviewRating] = useState<number>(5);
@@ -98,9 +139,9 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
         <p>Artículo no encontrado en el catálogo de CollectorHub.</p>
         <button
           onClick={onBack}
-          className="px-4 py-2 bg-[#406D50] hover:bg-[#345941] text-white rounded font-semibold text-xs"
+          className="px-4 py-2 bg-[#73985B] hover:bg-[#5F804A] text-white rounded-lg font-semibold text-xs cursor-pointer"
         >
-          Volver al Catálogo
+          {backLabel}
         </button>
       </div>
     );
@@ -148,14 +189,14 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-12">
-      {/* Barra Superior con botón para regresar al catálogo y migas de pan */}
-      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+      {/* Barra Superior con botón Volver dinámico */}
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 flex-wrap">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:text-[#406D50] hover:border-[#406D50]/50 transition-all shadow-xs"
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#E5DFD5] text-xs font-semibold text-slate-700 hover:text-[#73985B] hover:border-[#73985B]/60 transition-all shadow-xs cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Volver al Catálogo</span>
+          <ArrowLeft className="w-3.5 h-3.5 text-[#73985B]" />
+          <span>{backLabel}</span>
         </button>
 
         <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">

@@ -25,8 +25,35 @@ import {
 } from 'lucide-react';
 import { useAuth, DEFAULT_GENERIC_AVATAR } from '../context/AuthContext';
 import { useCollection } from '../context/CollectionContext';
-import { CollectionStatus, Figure, UserProfile } from '../types';
+import { CollectionStatus, Figure, UserProfile, NavHistoryEntry } from '../types';
 import { DEMO_COMMUNITY_USERS } from '../data/seedFigures';
+
+function getProfileBackLabel(previousEntry?: NavHistoryEntry | null): string {
+  if (!previousEntry) return 'Volver al Inicio';
+  switch (previousEntry.view) {
+    case 'home':
+      return 'Volver al Inicio';
+    case 'catalog':
+      return 'Volver al Catálogo';
+    case 'calendar':
+      return 'Volver al Calendario';
+    case 'marketplace':
+      return 'Volver al Marketplace';
+    case 'pictures':
+      return 'Volver a Pictures';
+    case 'admin':
+      return 'Volver al Panel Admin';
+    case 'figure-detail': {
+      const shortName =
+        previousEntry.label.length > 26
+          ? previousEntry.label.slice(0, 25).trimEnd() + '…'
+          : previousEntry.label;
+      return `Volver a ${shortName}`;
+    }
+    default:
+      return 'Volver';
+  }
+}
 
 interface ProfileViewProps {
   onOpenEditProfile: () => void;
@@ -35,6 +62,7 @@ interface ProfileViewProps {
   onOpenPointsModal?: () => void;
   initialTab?: 'owned' | 'ordered' | 'wished';
   viewedUserId?: string | null;
+  previousEntry?: NavHistoryEntry | null;
   onBackToOwnProfile?: () => void;
   onBackToHome?: () => void;
 }
@@ -46,6 +74,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenPointsModal,
   initialTab = 'owned',
   viewedUserId = null,
+  previousEntry = null,
   onBackToOwnProfile,
   onBackToHome,
 }) => {
@@ -54,10 +83,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     figures,
     collectionItems,
     userPhotos,
-    collectionStats,
   } = useCollection();
 
   const handleBackNavigation = onBackToHome || onBackToOwnProfile;
+  const backButtonLabel = getProfileBackLabel(previousEntry);
 
   const [activeTab, setActiveTab] = useState<'owned' | 'ordered' | 'wished'>(initialTab);
   const [collectionFilter, setCollectionFilter] = useState<string>('');
@@ -151,7 +180,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#73985B] border border-slate-200 text-xs font-mono transition-colors shadow-xs cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-[#73985B]" />
-              <span>Volver al inicio</span>
+              <span>{backButtonLabel}</span>
             </button>
           </div>
 
@@ -233,12 +262,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       );
     });
 
-  // Expositor Principal: Griales y Figuras Maestras
+  // Expositor Principal: Figuras Destacadas / Griales (sincronizado 1:1 con EditProfileModal)
   const mainShowcase =
-    userShowcases.find((s) => s.type === 'grails_showcase' || s.type === 'favorites_grid') ||
+    userShowcases.find((s) => s.type === 'featured_figures' || s.type === 'grails_showcase') ||
     userShowcases[0];
 
-  const grailSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
+  const mainSlotCount = mainShowcase?.maxSlots || 4;
+  const grailSlots = Array.from({ length: mainSlotCount }).map((_, slotIdx) => {
     const assigned = mainShowcase?.slots.find((s) => s.slotIndex === slotIdx);
     const figure =
       assigned && assigned.itemType === 'figure'
@@ -247,15 +277,52 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return { slotIdx, assigned, figure };
   });
 
-  // Galería de Fotografía
+  // Galería de Fotografía Real (incluye ranuras asignadas en vitrina + fotos comunitarias)
   const photoShowcase = userShowcases.find((s) => s.type === 'real_photos');
+  const assignedPhotoShowcaseItems = (photoShowcase?.slots || [])
+    .map((slot) => {
+      if (slot.itemType === 'custom' && slot.customImage) {
+        return {
+          id: `slot-custom-${slot.slotIndex}`,
+          photoUrl: slot.customImage,
+          title: slot.customTitle || 'Fotografía de Vitrina',
+          subtitle: slot.customSubtitle || 'Galería Personal',
+          figureId: undefined as string | undefined,
+        };
+      }
+      if (slot.itemType === 'figure' && slot.itemId) {
+        const f = figures.find((fig) => fig.id === slot.itemId);
+        if (f) {
+          return {
+            id: `slot-fig-${slot.slotIndex}-${f.id}`,
+            photoUrl: f.image,
+            title: slot.customTitle || f.character,
+            subtitle: `${f.franchise} • ${f.scale}`,
+            figureId: f.id,
+          };
+        }
+      }
+      return null;
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  // Lanzamientos Destacados y Favoritos
+  // Grilla de Santo Grial / Grails (favorites_grid)
+  const favoritesShowcase = userShowcases.find((s) => s.type === 'favorites_grid');
+  const favoritesSlots = Array.from({ length: favoritesShowcase?.maxSlots || 6 }).map((_, slotIdx) => {
+    const assigned = favoritesShowcase?.slots.find((s) => s.slotIndex === slotIdx);
+    const figure =
+      assigned && assigned.itemType === 'figure'
+        ? figures.find((f) => f.id === assigned.itemId)
+        : null;
+    return { slotIdx, assigned, figure };
+  });
+
+  // Lanzamientos Destacados y Favoritos (year_top)
   const yearShowcase =
-    userShowcases.find((s) => s.type === 'year_top' || s.type === 'favorites_grid') ||
+    userShowcases.find((s) => s.type === 'year_top') ||
     userShowcases[3];
 
-  const yearSlots = Array.from({ length: 4 }).map((_, slotIdx) => {
+  const yearSlots = Array.from({ length: yearShowcase?.maxSlots || 4 }).map((_, slotIdx) => {
     const assigned = yearShowcase?.slots.find((s) => s.slotIndex === slotIdx);
     const figure =
       assigned && assigned.itemType === 'figure'
@@ -265,21 +332,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   });
 
   return (
-    <div className="min-h-screen w-full bg-[#F8FAFC]">
-      {/* Contenedor centralizado (Estética Japonesa Limpia) */}
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+    <div className="min-h-screen w-full bg-[#FAF6F0]">
+      {/* Contenedor centralizado */}
+      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         {/* Navegación de retorno al ver perfil de tercero */}
         {isViewingOther && (
           <div className="flex items-center justify-between pb-1">
             <button
               onClick={handleBackNavigation}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#406D50] border border-slate-200 text-xs font-mono transition-colors shadow-xs cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-[#73985B] border border-[#E5DFD5] text-xs font-mono transition-colors shadow-xs cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 text-[#406D50]" />
-              <span>Volver al inicio</span>
+              <ArrowLeft className="w-4 h-4 text-[#73985B]" />
+              <span>{backButtonLabel}</span>
             </button>
-            <span className="text-[11px] font-mono text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-xs">
-              Perfil Comunitario de <strong className="text-[#406D50]">{activeUser.displayName}</strong>
+            <span className="text-[11px] font-mono text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-[#E5DFD5] shadow-xs">
+              Perfil Comunitario de <strong className="text-[#73985B]">{activeUser.displayName}</strong>
             </span>
           </div>
         )}
@@ -611,7 +678,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             )
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
               {grailSlots.map(({ slotIdx, assigned, figure }) => {
                 const customSlotTitle = assigned?.customTitle;
 
@@ -746,18 +813,41 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
 
-          {myPhotos.length === 0 ? (
+          {assignedPhotoShowcaseItems.length === 0 && myPhotos.length === 0 ? (
             <div className="py-10 text-center rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
               <Camera className="w-8 h-8 text-slate-400 mx-auto" />
               <p className="text-xs font-medium text-slate-700">
                 Aún no has compartido fotografías de tus vitrinas.
               </p>
               <p className="text-[11px] text-slate-500">
-                Sube fotos en la sección de Pictures o desde la ficha de cualquier figura para exhibirlas aquí y ganar +100 PTS.
+                Sube fotos en la sección de Pictures o personaliza tu vitrina para exhibir tus mejores tomas aquí.
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {assignedPhotoShowcaseItems.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    if (item.figureId) {
+                      onOpenFigure(item.figureId);
+                    } else if (onOpenLightbox) {
+                      onOpenLightbox(item.photoUrl, item.title, item.subtitle);
+                    }
+                  }}
+                  className="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 border-2 border-[#73985B]/30 hover:border-[#73985B] cursor-pointer transition-all shadow-xs"
+                >
+                  <img
+                    src={item.photoUrl}
+                    alt={item.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2 text-left text-[10px] text-white">
+                    <p className="font-bold truncate">{item.title}</p>
+                    <p className="text-[9px] text-slate-300 truncate">{item.subtitle}</p>
+                  </div>
+                </div>
+              ))}
               {myPhotos.slice(0, 8).map((photo) => (
                 <div
                   key={photo.id}
@@ -768,7 +858,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       onOpenFigure(photo.figureId);
                     }
                   }}
-                  className="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 hover:border-[#406D50] cursor-pointer transition-all shadow-xs"
+                  className="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200 hover:border-[#73985B] cursor-pointer transition-all shadow-xs"
                 >
                   <img
                     src={photo.photoUrl}
@@ -787,6 +877,105 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           )}
         </div>
+
+        {/* --- Grilla de Santo Grial / Grails (visible cuando está desbloqueada y tiene piezas o es el dueño) --- */}
+        {favoritesShowcase && favoritesShowcase.unlocked && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Award className="w-4 h-4 text-[#73985B]" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight">
+                    {favoritesShowcase.title}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {favoritesShowcase.description}
+                  </p>
+                </div>
+              </div>
+              {!isViewingOther && user && (
+                <button
+                  onClick={onOpenEditProfile}
+                  className="text-xs font-medium text-[#73985B] hover:text-[#5F804A] flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>Configurar ranuras</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              {favoritesSlots.map(({ slotIdx, assigned, figure }) => {
+                if (figure) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      onClick={() => onOpenFigure(figure.id)}
+                      className="group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border border-slate-200 hover:border-[#73985B] transition-all cursor-pointer shadow-xs"
+                    >
+                      <img
+                        src={figure.image}
+                        alt={figure.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-1.5 text-center">
+                        <p className="text-[10px] font-bold text-white truncate">
+                          {assigned?.customTitle || figure.character}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }
+                if (assigned?.itemType === 'custom' && assigned.customImage) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      onClick={() =>
+                        onOpenLightbox?.(
+                          assigned.customImage!,
+                          assigned.customTitle || 'Coleccionable',
+                          assigned.customSubtitle
+                        )
+                      }
+                      className="group relative aspect-square rounded-xl overflow-hidden bg-slate-50 border border-slate-200 hover:border-[#73985B] transition-all cursor-pointer shadow-xs"
+                    >
+                      <img
+                        src={assigned.customImage}
+                        alt={assigned.customTitle || 'Coleccionable'}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-1.5 text-center">
+                        <p className="text-[10px] font-bold text-white truncate">
+                          {assigned.customTitle || 'Coleccionable'}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }
+                if (isViewingOther) {
+                  return (
+                    <div
+                      key={slotIdx}
+                      className="aspect-square rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-[10px] font-mono text-slate-400 opacity-50"
+                    >
+                      Vacío
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={slotIdx}
+                    onClick={onOpenEditProfile}
+                    className="aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-[#73985B] bg-slate-50 flex flex-col items-center justify-center cursor-pointer transition-colors text-slate-400 hover:text-[#73985B]"
+                  >
+                    <Plus className="w-4 h-4 mb-0.5" />
+                    <span className="text-[10px] font-mono">Ranura {slotIdx + 1}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* --- Lanzamientos Destacados y Favoritos --- */}
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CollectionProvider, useCollection } from './context/CollectionContext';
 import { Navbar, ActiveTab, DatabaseSection } from './components/Navbar';
+import { Breadcrumbs } from './components/Breadcrumbs';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
 import { ReleaseCalendarView } from './components/ReleaseCalendarView';
@@ -16,19 +17,89 @@ import { AuthModal } from './components/AuthModal';
 import { PointsModal } from './components/PointsModal';
 import { ImageLightboxModal } from './components/ImageLightboxModal';
 import { AdminDashboard } from './components/AdminDashboard';
-import { MarketplaceListing } from './types';
-import { Shield, ShoppingBag, Coins, Database, Camera, Youtube, Facebook, Twitter, Mail, Info } from 'lucide-react';
+import { DEMO_COMMUNITY_USERS } from './data/seedFigures';
+import { MarketplaceListing, NavHistoryEntry } from './types';
+import {
+  Shield,
+  ShoppingBag,
+  Coins,
+  Youtube,
+  Facebook,
+  Twitter,
+  Mail,
+  Info,
+} from 'lucide-react';
+
+const INITIAL_NAV_STACK: NavHistoryEntry[] = [{ view: 'home', label: 'Inicio' }];
+
+const DATABASE_SECTION_LABELS: Record<DatabaseSection, string> = {
+  items: 'Catálogo',
+  figures: 'Figuras',
+  goods: 'Goods',
+  media: 'Media',
+  calendar: 'Calendario',
+  activity: 'Actividad',
+};
+
+const TAB_LABELS: Record<ActiveTab, string> = {
+  home: 'Inicio',
+  catalog: 'Catálogo',
+  calendar: 'Calendario',
+  pictures: 'Pictures',
+  marketplace: 'Marketplace',
+  inventory: 'Mi Colección',
+  profile: 'Mi Perfil',
+  admin: 'Panel Admin',
+};
+
+function buildHashRoute(entry: NavHistoryEntry): string {
+  switch (entry.view) {
+    case 'home':
+      return 'inicio';
+    case 'catalog':
+      return entry.databaseSection && entry.databaseSection !== 'items'
+        ? `catalogo/${entry.databaseSection}`
+        : 'catalogo';
+    case 'calendar':
+      return 'calendario';
+    case 'pictures':
+      return 'pictures';
+    case 'marketplace':
+      return 'marketplace';
+    case 'inventory':
+      return 'coleccion';
+    case 'profile':
+      return entry.viewedUserId ? `perfil/${entry.viewedUserId}` : 'perfil';
+    case 'admin':
+      return 'admin';
+    case 'figure-detail':
+      return `figura/${entry.figureId || ''}`;
+    default:
+      return 'inicio';
+  }
+}
+
+function isSameNavEntry(a: NavHistoryEntry, b: NavHistoryEntry): boolean {
+  return (
+    a.view === b.view &&
+    (a.figureId || null) === (b.figureId || null) &&
+    (a.listingId || null) === (b.listingId || null) &&
+    (a.databaseSection || null) === (b.databaseSection || null) &&
+    (a.viewedUserId || null) === (b.viewedUserId || null)
+  );
+}
 
 function MainAppContent() {
-  const { user } = useAuth();
+  const { user, allUsers } = useAuth();
   const { figures } = useCollection();
 
-  // Navigation state (Defaults to MFC Home Portal)
-  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
-  const [databaseSection, setDatabaseSection] = useState<DatabaseSection>('items');
-  const [selectedFigureId, setSelectedFigureId] = useState<string | null>(null);
+  // Navigation stack (Single source of truth synchronized with Browser History API)
+  const [navStack, setNavStack] = useState<NavHistoryEntry[]>(INITIAL_NAV_STACK);
+  const navStackRef = useRef<NavHistoryEntry[]>(INITIAL_NAV_STACK);
+  const historyDepthRef = useRef<number>(0);
+  const userRef = useRef(user);
+
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewedUserId, setViewedUserId] = useState<string | null>(null);
   const [socialToast, setSocialToast] = useState<string | null>(null);
 
   // Modals state
@@ -46,6 +117,207 @@ function MainAppContent() {
     subtitle?: string;
   } | null>(null);
 
+  // Keep refs updated
+  useEffect(() => {
+    navStackRef.current = navStack;
+  }, [navStack]);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  // Derived active view properties from the top of the navigation stack
+  const currentEntry = navStack[navStack.length - 1] || INITIAL_NAV_STACK[0];
+  const previousEntry = navStack.length > 1 ? navStack[navStack.length - 2] : null;
+
+  const selectedFigureId =
+    currentEntry.view === 'figure-detail' ? currentEntry.figureId || null : null;
+
+  const activeTab: ActiveTab =
+    currentEntry.view === 'figure-detail'
+      ? // Keep navbar highlight matched to the originating section
+        (() => {
+          for (let i = navStack.length - 2; i >= 0; i--) {
+            if (navStack[i].view !== 'figure-detail') {
+              return navStack[i].view as ActiveTab;
+            }
+          }
+          return 'catalog';
+        })()
+      : (currentEntry.view as ActiveTab);
+
+  const databaseSection: DatabaseSection = currentEntry.databaseSection || 'items';
+  const viewedUserId: string | null =
+    currentEntry.view === 'profile' || currentEntry.view === 'inventory'
+      ? currentEntry.viewedUserId || null
+      : null;
+
+  // Initialize initial history state cleanly on mount
+  useEffect(() => {
+    try {
+      window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+    } catch {
+      // ignore history errors in restricted environments
+    }
+  }, []);
+
+  // Centralized navigation function synchronized with Browser History API
+  const navigateTo = useCallback(
+    (entry: NavHistoryEntry, options?: { resetRoot?: boolean }) => {
+      const currentStack = navStackRef.current;
+      const top = currentStack[currentStack.length - 1];
+
+      let nextStack: NavHistoryEntry[];
+
+      if (entry.view === 'home') {
+        if (currentStack.length === 1 && top?.view === 'home') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        nextStack = INITIAL_NAV_STACK;
+      } else if (options?.resetRoot) {
+        if (currentStack.length === 2 && top && isSameNavEntry(top, entry)) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        nextStack = [INITIAL_NAV_STACK[0], entry];
+      } else {
+        if (top && isSameNavEntry(top, entry)) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        nextStack = [...currentStack, entry];
+      }
+
+      navStackRef.current = nextStack;
+      setNavStack(nextStack);
+
+      try {
+        window.history.pushState(
+          { navStack: nextStack },
+          '',
+          '#' + buildHashRoute(entry)
+        );
+        historyDepthRef.current += 1;
+      } catch {
+        // fallback if pushState is restricted
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
+
+  // Navigate back one step (using native browser history when available, falling back safely to 'home')
+  const goBack = useCallback(() => {
+    if (navStackRef.current.length <= 1) {
+      if (navStackRef.current[0]?.view !== 'home') {
+        navStackRef.current = INITIAL_NAV_STACK;
+        setNavStack(INITIAL_NAV_STACK);
+        try {
+          window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+        } catch {
+          // ignore
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (historyDepthRef.current > 0) {
+      window.history.back();
+    } else {
+      const fallbackStack = navStackRef.current.slice(0, -1);
+      const safeStack = fallbackStack.length > 0 ? fallbackStack : INITIAL_NAV_STACK;
+      navStackRef.current = safeStack;
+      setNavStack(safeStack);
+      try {
+        window.history.replaceState(
+          { navStack: safeStack },
+          '',
+          '#' + buildHashRoute(safeStack[safeStack.length - 1])
+        );
+      } catch {
+        // ignore
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // Jump directly to any previous breadcrumb index
+  const navigateToBreadcrumb = useCallback((index: number) => {
+    const currentStack = navStackRef.current;
+    if (index < 0 || index >= currentStack.length - 1) return;
+
+    const targetStack = currentStack.slice(0, index + 1);
+    const targetEntry = targetStack[targetStack.length - 1] || INITIAL_NAV_STACK[0];
+
+    navStackRef.current = targetStack;
+    setNavStack(targetStack);
+
+    try {
+      window.history.pushState(
+        { navStack: targetStack },
+        '',
+        '#' + buildHashRoute(targetEntry)
+      );
+      historyDepthRef.current += 1;
+    } catch {
+      // ignore
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Listen for native browser Back / Forward buttons (popstate)
+  useEffect(() => {
+    const handlePopState = (e: PopStateEvent) => {
+      historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
+
+      const candidate = e.state?.navStack;
+      if (Array.isArray(candidate) && candidate.length > 0 && candidate[0]?.view) {
+        const top: NavHistoryEntry = candidate[candidate.length - 1];
+        const activeUser = userRef.current;
+
+        // Enforce auth guards even on browser Back/Forward
+        const isProtectedAdmin = top.view === 'admin' && (!activeUser || activeUser.role !== 'admin');
+        const isProtectedOwnProfile =
+          (top.view === 'profile' || top.view === 'inventory') &&
+          !top.viewedUserId &&
+          !activeUser;
+
+        if (isProtectedAdmin || isProtectedOwnProfile) {
+          navStackRef.current = INITIAL_NAV_STACK;
+          setNavStack(INITIAL_NAV_STACK);
+          try {
+            window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+          } catch {
+            // ignore
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        navStackRef.current = candidate;
+        setNavStack(candidate);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        // Safe fallback to 'home' if there is no prior stack state
+        navStackRef.current = INITIAL_NAV_STACK;
+        setNavStack(INITIAL_NAV_STACK);
+        try {
+          window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+        } catch {
+          // ignore
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Reset modals and redirect to home immediately upon logout
   const handleAfterLogout = () => {
     setShowEditProfileModal(false);
@@ -54,9 +326,14 @@ function MainAppContent() {
     setShowPointsModal(false);
     setActiveChatListing(null);
     setLightboxData(null);
-    setSelectedFigureId(null);
-    setViewedUserId(null);
-    setActiveTab('home');
+
+    navStackRef.current = INITIAL_NAV_STACK;
+    setNavStack(INITIAL_NAV_STACK);
+    try {
+      window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+    } catch {
+      // ignore
+    }
     window.scrollTo(0, 0);
   };
 
@@ -68,52 +345,47 @@ function MainAppContent() {
       setShowPointsModal(false);
       setActiveChatListing(null);
       if (
-        activeTab === 'admin' ||
-        activeTab === 'inventory' ||
-        (activeTab === 'profile' && !viewedUserId)
+        currentEntry.view === 'admin' ||
+        currentEntry.view === 'inventory' ||
+        (currentEntry.view === 'profile' && !currentEntry.viewedUserId)
       ) {
-        setSelectedFigureId(null);
-        setActiveTab('home');
+        navStackRef.current = INITIAL_NAV_STACK;
+        setNavStack(INITIAL_NAV_STACK);
+        try {
+          window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+        } catch {
+          // ignore
+        }
         window.scrollTo(0, 0);
       }
-    } else if (activeTab === 'admin' && user.role !== 'admin') {
-      setActiveTab('home');
+    } else if (currentEntry.view === 'admin' && user.role !== 'admin') {
+      navStackRef.current = INITIAL_NAV_STACK;
+      setNavStack(INITIAL_NAV_STACK);
+      try {
+        window.history.replaceState({ navStack: INITIAL_NAV_STACK }, '', '#inicio');
+      } catch {
+        // ignore
+      }
       window.scrollTo(0, 0);
     }
-  }, [activeTab, user, viewedUserId]);
-
-  // Browser native history back/forward support for profiles
-  useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
-      if (e.state && e.state.viewedUserId) {
-        setViewedUserId(e.state.viewedUserId);
-        setActiveTab('profile');
-      } else {
-        setViewedUserId(null);
-        if (e.state && e.state.tab) {
-          setActiveTab(e.state.tab);
-        }
-      }
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [currentEntry.view, currentEntry.viewedUserId, user]);
 
   const handleOpenLightbox = (url: string, title?: string, subtitle?: string) => {
     setLightboxData({ url, title, subtitle });
   };
 
-  // Navigate to user profile from any cross-link (RF-3)
-  const handleOpenUserProfile = (userId: string) => {
-    try {
-      window.history.pushState({ viewedUserId: userId, tab: 'profile' }, '', '');
-    } catch {
-      // fallback
-    }
-    setViewedUserId(userId);
-    setSelectedFigureId(null);
-    setActiveTab('profile');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Navigate to user profile from any cross-link
+  const handleOpenUserProfile = (targetUserId: string) => {
+    const matchedUser =
+      allUsers.find((u) => u.uid === targetUserId) || DEMO_COMMUNITY_USERS[targetUserId];
+    const isOwn = Boolean(user && targetUserId === user.uid);
+    const label = isOwn ? 'Mi Perfil' : matchedUser?.displayName || 'Coleccionista';
+
+    navigateTo({
+      view: 'profile',
+      viewedUserId: isOwn ? null : targetUserId,
+      label,
+    });
   };
 
   const handleSocialClick = (e: React.MouseEvent, network: string) => {
@@ -124,22 +396,56 @@ function MainAppContent() {
     }, 3500);
   };
 
-  // Navigate to figure technical sheet
+  // Navigate to figure technical sheet (preserves stack for Home/Catalog/Marketplace/Related A -> B -> C)
   const handleOpenFigure = (figureId: string) => {
-    setSelectedFigureId(figureId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  // Close technical sheet and return to previous view
-  const handleBackFromFigure = () => {
-    setSelectedFigureId(null);
+    const fig = figures.find((f) => f.id === figureId);
+    const shortLabel = fig ? fig.character || fig.name : 'Detalle de Figura';
+    navigateTo({
+      view: 'figure-detail',
+      figureId,
+      label: shortLabel,
+    });
   };
 
   const handleSelectDatabaseSection = (section: DatabaseSection) => {
-    setDatabaseSection(section);
-    setActiveTab('catalog');
-    setSelectedFigureId(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo(
+      {
+        view: 'catalog',
+        databaseSection: section,
+        label: DATABASE_SECTION_LABELS[section] || 'Catálogo',
+      },
+      { resetRoot: true }
+    );
+  };
+
+  const handleSelectTopTab = (tab: ActiveTab) => {
+    if (tab === 'admin' && (!user || user.role !== 'admin')) {
+      return;
+    }
+    if (tab === 'home') {
+      navigateTo({ view: 'home', label: 'Inicio' });
+      return;
+    }
+    if (tab === 'catalog') {
+      const nextSection = databaseSection === 'calendar' ? 'items' : databaseSection;
+      navigateTo(
+        {
+          view: 'catalog',
+          databaseSection: nextSection,
+          label: DATABASE_SECTION_LABELS[nextSection] || 'Catálogo',
+        },
+        { resetRoot: true }
+      );
+      return;
+    }
+    navigateTo(
+      {
+        view: tab,
+        viewedUserId: null,
+        label: TAB_LABELS[tab] || 'Inicio',
+      },
+      { resetRoot: true }
+    );
   };
 
   return (
@@ -147,19 +453,7 @@ function MainAppContent() {
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
-        setActiveTab={(tab) => {
-          if (tab === 'admin' && (!user || user.role !== 'admin')) {
-            return;
-          }
-          if (tab === 'profile') {
-            setViewedUserId(null);
-          }
-          setActiveTab(tab);
-          if (tab === 'catalog' && databaseSection === 'calendar') {
-            setDatabaseSection('items');
-          }
-          setSelectedFigureId(null);
-        }}
+        setActiveTab={handleSelectTopTab}
         databaseSection={databaseSection}
         onSelectDatabaseSection={handleSelectDatabaseSection}
         onOpenFigure={handleOpenFigure}
@@ -173,12 +467,17 @@ function MainAppContent() {
         searchQuery={searchQuery}
         setSearchQuery={(q) => {
           setSearchQuery(q);
-          if (activeTab !== 'catalog' && q.trim()) {
-            setActiveTab('catalog');
-            setDatabaseSection('items');
+          if (currentEntry.view !== 'catalog' && q.trim()) {
+            navigateTo(
+              { view: 'catalog', databaseSection: 'items', label: 'Catálogo' },
+              { resetRoot: true }
+            );
           }
         }}
       />
+
+      {/* Global Clickable Breadcrumbs */}
+      <Breadcrumbs items={navStack} onNavigate={navigateToBreadcrumb} />
 
       {/* Main Content Area */}
       <main
@@ -191,8 +490,10 @@ function MainAppContent() {
         {/* Dedicated Full-Screen Technical Sheet */}
         {selectedFigureId ? (
           <FigureDetailView
+            key={selectedFigureId}
             figureId={selectedFigureId}
-            onBack={handleBackFromFigure}
+            previousEntry={previousEntry}
+            onBack={goBack}
             onSelectRelatedFigure={handleOpenFigure}
             onOpenLightbox={handleOpenLightbox}
             onOpenUserProfile={handleOpenUserProfile}
@@ -206,13 +507,11 @@ function MainAppContent() {
                 onNavigateTab={(tab) => {
                   if (tab === 'calendar') {
                     handleSelectDatabaseSection('calendar');
+                  } else if (tab === 'catalog') {
+                    handleSelectDatabaseSection('items');
                   } else {
-                    setActiveTab(tab);
-                    if (tab === 'catalog') {
-                      setDatabaseSection('items');
-                    }
+                    handleSelectTopTab(tab);
                   }
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onOpenLightbox={handleOpenLightbox}
                 onOpenUserProfile={handleOpenUserProfile}
@@ -227,7 +526,7 @@ function MainAppContent() {
                 onSwitchToCalendar={() => handleSelectDatabaseSection('calendar')}
                 searchQuery={searchQuery}
                 initialSection={databaseSection}
-                onSectionChange={(section) => setDatabaseSection(section)}
+                onSectionChange={(section) => handleSelectDatabaseSection(section)}
                 onOpenUserProfile={handleOpenUserProfile}
               />
             )}
@@ -268,12 +567,9 @@ function MainAppContent() {
                 onOpenPointsModal={() => setShowPointsModal(true)}
                 initialTab="owned"
                 viewedUserId={viewedUserId}
-                onBackToOwnProfile={() => setViewedUserId(null)}
-                onBackToHome={() => {
-                  setViewedUserId(null);
-                  setActiveTab('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                previousEntry={previousEntry}
+                onBackToOwnProfile={() => handleSelectTopTab('profile')}
+                onBackToHome={goBack}
               />
             )}
 
@@ -285,29 +581,21 @@ function MainAppContent() {
                 onOpenLightbox={handleOpenLightbox}
                 onOpenPointsModal={() => setShowPointsModal(true)}
                 viewedUserId={viewedUserId}
-                onBackToOwnProfile={() => setViewedUserId(null)}
-                onBackToHome={() => {
-                  setViewedUserId(null);
-                  setActiveTab('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                previousEntry={previousEntry}
+                onBackToOwnProfile={() => handleSelectTopTab('profile')}
+                onBackToHome={goBack}
               />
             )}
 
             {/* 8. ADMIN PANEL (EXCLUSIVE TO ROLE === 'admin') */}
             {activeTab === 'admin' && (
-              <AdminDashboard
-                onBackToHome={() => {
-                  setActiveTab('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-              />
+              <AdminDashboard onBackToHome={goBack} />
             )}
           </>
         )}
       </main>
 
-      {/* Footer con Enlaces Sociales Simulados (RF-2) */}
+      {/* Footer */}
       <footer className="border-t border-[#5F804A] bg-[#73985B] text-white py-6 text-xs shadow-inner">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -326,7 +614,9 @@ function MainAppContent() {
 
             {/* Redes y Contacto Oficial */}
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-white/70 uppercase tracking-wider mr-1">Comunidad:</span>
+              <span className="text-[10px] font-mono text-white/70 uppercase tracking-wider mr-1">
+                Comunidad:
+              </span>
               <a
                 href="#"
                 onClick={(e) => handleSocialClick(e, 'Canal Oficial de YouTube (@CollectorHubJP)')}
@@ -337,7 +627,9 @@ function MainAppContent() {
               </a>
               <a
                 href="#"
-                onClick={(e) => handleSocialClick(e, 'Comunidad Oficial de Facebook (@CollectorHubGlobal)')}
+                onClick={(e) =>
+                  handleSocialClick(e, 'Comunidad Oficial de Facebook (@CollectorHubGlobal)')
+                }
                 className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-blue-600 border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="Facebook Comunidad Oficial"
               >
@@ -353,7 +645,9 @@ function MainAppContent() {
               </a>
               <a
                 href="#"
-                onClick={(e) => handleSocialClick(e, 'Mesa de Ayuda y Correo (contacto@collectorhub.jp)')}
+                onClick={(e) =>
+                  handleSocialClick(e, 'Mesa de Ayuda y Correo (contacto@collectorhub.jp)')
+                }
                 className="p-1.5 rounded-lg bg-white/10 hover:bg-white text-white hover:text-[#1A3319] border border-white/20 transition-all hover:scale-105 cursor-pointer"
                 title="Correo de Contacto Oficial"
               >
