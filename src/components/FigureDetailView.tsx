@@ -190,28 +190,28 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
   };
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto pb-12">
+    <div className="space-y-5 max-w-7xl mx-auto pb-12 w-full min-w-0">
       {/* Barra Superior con botón Volver dinámico */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200 flex-wrap">
+      <div className="flex items-center justify-between gap-2.5 pb-3 border-b border-slate-200 flex-wrap min-w-0">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#E5DFD5] text-xs font-semibold text-slate-700 hover:text-[#73985B] hover:border-[#73985B]/60 transition-all shadow-xs cursor-pointer"
+          className="min-h-[40px] flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-[#E5DFD5] text-xs font-semibold text-slate-700 hover:text-[#73985B] hover:border-[#73985B]/60 transition-all shadow-xs cursor-pointer max-w-full"
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#73985B]" />
-          <span>{backLabel}</span>
+          <ArrowLeft className="w-3.5 h-3.5 text-[#73985B] flex-shrink-0" />
+          <span className="truncate">{backLabel}</span>
         </button>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
-          <span className="text-slate-500">{figure.franchise}</span>
+        <div className="flex items-center gap-1.5 text-xs text-slate-500 font-mono min-w-0 max-w-full">
+          <span className="text-slate-500 truncate max-w-[140px] sm:max-w-xs">{figure.franchise}</span>
           <span>/</span>
-          <span className="text-slate-800 font-medium truncate max-w-xs">{figure.character}</span>
+          <span className="text-slate-800 font-medium truncate max-w-[140px] sm:max-w-xs">{figure.character}</span>
         </div>
       </div>
 
       {/* DISTRIBUCIÓN EQUILIBRADA A DOS COLUMNAS (50% / 50% ESTILO BOUTIQUE JAPONESA) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* ================= COLUMNA IZQUIERDA (50% / 6 cols) ================= */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 space-y-5 sm:space-y-6 min-w-0">
           {/* Galería Oficial Protagonista: Imagen Vertical Alta y Miniaturas Alineadas */}
           <div className="bg-white border border-[#E5DFD5] rounded-2xl p-2 sm:p-3 space-y-2.5 shadow-xs">
             <div
@@ -222,7 +222,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                   `${figure.character} • ${figure.manufacturer} (${figure.scale})`
                 )
               }
-              className="h-[480px] sm:h-[560px] lg:h-[620px] w-full rounded-xl overflow-hidden bg-[#FAF6F0]/60 border border-[#E5DFD5] flex items-center justify-center p-1.5 sm:p-2 relative cursor-pointer group"
+              className="h-[370px] sm:h-[540px] lg:h-[620px] w-full rounded-xl overflow-hidden bg-[#FAF6F0]/60 border border-[#E5DFD5] flex items-center justify-center p-1.5 sm:p-2 relative cursor-pointer group"
               title="Clic para ampliar imagen oficial"
             >
               <img
@@ -266,73 +266,75 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
           </div>
 
           {/* Ficha Técnica en Tabla Clave-Valor Compacta */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs min-w-0">
             <div className="border-b border-slate-100 pb-3">
               <span className="text-[10px] font-mono text-[#406D50] font-bold uppercase tracking-wider block">
                 Especificaciones Oficiales
               </span>
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug mt-0.5">
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 leading-snug mt-0.5 break-words">
                 {figure.name}
               </h1>
             </div>
 
-            <div className="border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-100 text-xs">
-              <div className="grid grid-cols-3 p-2.5 bg-slate-50/70">
-                <span className="font-mono text-slate-500">Franquicia</span>
-                <span className="col-span-2 text-slate-800 font-medium">{figure.franchise}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5">
-                <span className="font-mono text-slate-500">Personaje</span>
-                <span className="col-span-2 text-slate-800 font-medium">{figure.character}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5 bg-slate-50/70">
-                <span className="font-mono text-slate-500">Fabricante</span>
-                <span className="col-span-2 text-slate-800 font-medium">{figure.manufacturer}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5">
-                <span className="font-mono text-slate-500">Escala</span>
-                <span className="col-span-2 text-slate-800 font-medium">{figure.scale}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5 bg-slate-50/70">
-                <span className="font-mono text-slate-500">Dimensiones</span>
-                <span className="col-span-2 text-slate-800 font-medium">{figure.dimensions || 'H=240mm (Estándar)'}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5">
-                <span className="font-mono text-slate-500">Fecha de Salida</span>
-                <span className="col-span-2 text-slate-800 font-mono font-medium">{figure.releaseDate}</span>
-              </div>
-
-              <div className="grid grid-cols-3 p-2.5 bg-slate-50/70">
-                <span className="font-mono text-slate-500">Precio en JPY</span>
-                <span className="col-span-2 font-mono font-bold text-[#D97706] text-sm">
-                  ¥{figure.priceJPY.toLocaleString()} <span className="text-[11px] text-slate-500 font-normal">(~${Math.round(figure.priceJPY / 150)} USD)</span>
-                </span>
-              </div>
-
-              {figure.sculptor && (
-                <div className="grid grid-cols-3 p-2.5">
-                  <span className="font-mono text-slate-500">Escultor</span>
-                  <span className="col-span-2 text-slate-800 font-medium">{figure.sculptor}</span>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="divide-y divide-slate-100 text-xs min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5 bg-slate-50/70">
+                  <span className="font-mono text-slate-500">Franquicia</span>
+                  <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.franchise}</span>
                 </div>
-              )}
 
-              {figure.janBarcode && (
-                <div className="grid grid-cols-3 p-2.5 bg-slate-50/70">
-                  <span className="font-mono text-slate-500">Código JAN</span>
-                  <span className="col-span-2 font-mono text-slate-700">{figure.janBarcode}</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5">
+                  <span className="font-mono text-slate-500">Personaje</span>
+                  <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.character}</span>
                 </div>
-              )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5 bg-slate-50/70">
+                  <span className="font-mono text-slate-500">Fabricante</span>
+                  <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.manufacturer}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5">
+                  <span className="font-mono text-slate-500">Escala</span>
+                  <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.scale}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5 bg-slate-50/70">
+                  <span className="font-mono text-slate-500">Dimensiones</span>
+                  <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.dimensions || 'H=240mm (Estándar)'}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5">
+                  <span className="font-mono text-slate-500">Fecha de Salida</span>
+                  <span className="sm:col-span-2 text-slate-800 font-mono font-medium">{figure.releaseDate}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5 bg-slate-50/70">
+                  <span className="font-mono text-slate-500">Precio en JPY</span>
+                  <span className="sm:col-span-2 font-mono font-bold text-[#D97706] text-sm">
+                    ¥{figure.priceJPY.toLocaleString()} <span className="text-[11px] text-slate-500 font-normal">(~${Math.round(figure.priceJPY / 150)} USD)</span>
+                  </span>
+                </div>
+
+                {figure.sculptor && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5">
+                    <span className="font-mono text-slate-500">Escultor</span>
+                    <span className="sm:col-span-2 text-slate-800 font-medium break-words">{figure.sculptor}</span>
+                  </div>
+                )}
+
+                {figure.janBarcode && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-0.5 sm:gap-2 p-2.5 bg-slate-50/70">
+                    <span className="font-mono text-slate-500">Código JAN</span>
+                    <span className="sm:col-span-2 font-mono text-slate-700 break-all">{figure.janBarcode}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Sección Inferior de Reseñas de la Comunidad */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                 <h3 className="text-sm font-bold text-slate-900">
@@ -450,7 +452,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                         </div>
                       </div>
 
-                      <p className="text-slate-700 leading-relaxed text-xs">{rev.comment}</p>
+                      <p className="text-slate-700 leading-relaxed text-xs break-words">{rev.comment}</p>
 
                       <div className="flex items-center justify-between pt-1.5 border-t border-slate-200">
                         {/* Botón Marcar como útil */}
@@ -486,9 +488,9 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
         </div>
 
         {/* ================= COLUMNA DERECHA (50% / 6 cols) ================= */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 space-y-5 sm:space-y-6 min-w-0">
           {/* Panel de Estado de Colección (Owned, Ordered, Wished) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-xs">
             <span className="text-xs font-mono text-[#406D50] font-bold uppercase tracking-wider block">
               Mi Estado de Colección
             </span>
@@ -740,7 +742,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 Aún no hay fotos de usuarios subidas para este artículo.
               </p>
             ) : (
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {figurePhotos.map((photo) => {
                   const isOwner = user && (photo.userId === user.uid || user.role === 'admin');
 

@@ -153,8 +153,8 @@ export const ChatModal: React.FC<ChatModalProps> = ({ listing, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full flex flex-col h-[580px] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full flex flex-col h-[85vh] sm:h-[580px] max-h-[90vh] shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-3">

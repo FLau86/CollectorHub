@@ -16,9 +16,9 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, onNavigate }) =
   return (
     <nav
       aria-label="Ruta de navegación"
-      className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4"
+      className="w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 sm:pt-4 overflow-hidden"
     >
-      <ol className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-2 px-3.5 rounded-xl bg-white/90 border border-[#E5DFD5] shadow-2xs text-xs">
+      <ol className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth whitespace-nowrap py-2 px-3 sm:px-3.5 rounded-xl bg-white/90 border border-[#E5DFD5] shadow-2xs text-xs max-w-full">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           const isFirst = idx === 0;

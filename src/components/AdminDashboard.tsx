@@ -172,10 +172,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
     }, 3500);
   };
 
-  // Filtered Figures
+  // Filtered Figures (deduplicated by id)
   const filteredFigures = useMemo(() => {
+    const uniqueMap = new Map<string, Figure>();
+    figures.forEach((f) => {
+      if (f && f.id && !uniqueMap.has(f.id)) {
+        uniqueMap.set(f.id, f);
+      }
+    });
+    const uniqueFigures = Array.from(uniqueMap.values());
+
     const q = catalogSearch.trim().toLowerCase();
-    return figures.filter((f) => {
+    return uniqueFigures.filter((f) => {
       const matchesCat = catalogCategoryFilter === 'all' || f.category === catalogCategoryFilter;
       if (!matchesCat) return false;
       if (!q) return true;
@@ -189,10 +197,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
     });
   }, [figures, catalogSearch, catalogCategoryFilter]);
 
-  // Filtered Users
+  // Filtered Users (deduplicated by uid)
   const filteredUsers = useMemo(() => {
+    const uniqueMap = new Map<string, UserProfile>();
+    allUsers.forEach((u) => {
+      if (u && u.uid && !uniqueMap.has(u.uid)) {
+        uniqueMap.set(u.uid, u);
+      }
+    });
+    const uniqueUsers = Array.from(uniqueMap.values());
+
     const q = userSearch.trim().toLowerCase();
-    return allUsers.filter((u) => {
+    return uniqueUsers.filter((u) => {
       const matchesRole = userRoleFilter === 'all' || u.role === userRoleFilter;
       if (!matchesRole) return false;
       if (!q) return true;
@@ -204,10 +220,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
     });
   }, [allUsers, userSearch, userRoleFilter]);
 
-  // Filtered Marketplace Listings
+  // Filtered Marketplace Listings (deduplicated by id)
   const filteredListings = useMemo(() => {
+    const uniqueMap = new Map<string, MarketplaceListing>();
+    listings.forEach((l) => {
+      if (l && l.id && !uniqueMap.has(l.id)) {
+        uniqueMap.set(l.id, l);
+      }
+    });
+    const uniqueListings = Array.from(uniqueMap.values());
+
     const q = marketSearch.trim().toLowerCase();
-    return listings.filter((l) => {
+    return uniqueListings.filter((l) => {
       const matchesStatus = marketStatusFilter === 'all' || l.status === marketStatusFilter;
       if (!matchesStatus) return false;
       if (!q) return true;
@@ -419,7 +443,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
     u.uid === user.uid;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 w-full min-w-0">
       {/* Header Banner */}
       <div className="bg-white border border-[#E5DFD5] rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -435,7 +459,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                 Administración Oficial
               </span>
             </div>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
+            <p className="text-xs text-slate-500 font-mono mt-0.5 break-words">
               Centro de control de catálogo, usuarios, publicaciones y moderación • {user?.email}
             </p>
           </div>
@@ -610,8 +634,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
           </div>
 
           {/* Catalog Table */}
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto overscroll-x-contain border border-slate-200 rounded-xl">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-mono text-[10px] border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Figura</th>
@@ -630,8 +654,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                     </td>
                   </tr>
                 ) : (
-                  filteredFigures.map((fig) => (
-                    <tr key={fig.id} className="hover:bg-[#FAF6F0]/60 transition-colors">
+                  filteredFigures.map((fig, index) => (
+                    <tr key={`${fig.id}-${index}`} className="hover:bg-[#FAF6F0]/60 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3 min-w-[220px]">
                           <img
@@ -741,8 +765,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
             </select>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto overscroll-x-contain border border-slate-200 rounded-xl">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-mono text-[10px] border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Usuario</th>
@@ -753,12 +777,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((u) => {
+                {filteredUsers.map((u, index) => {
                   const protectedAccount = isProtectedAdmin(u);
                   const isSuspended = u.status === 'suspended';
 
                   return (
-                    <tr key={u.uid} className="hover:bg-[#FAF6F0]/60 transition-colors">
+                    <tr key={`${u.uid}-${index}`} className="hover:bg-[#FAF6F0]/60 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3 min-w-[200px]">
                           <img
@@ -953,7 +977,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
               />
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs max-w-full">
               {(
                 [
                   { id: 'all', label: 'Todos' },
@@ -968,7 +992,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                 <button
                   key={tab.id}
                   onClick={() => setMarketStatusFilter(tab.id)}
-                  className={`px-2.5 py-1.5 rounded-lg font-medium border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg font-medium border transition-colors cursor-pointer whitespace-nowrap flex-shrink-0 ${
                     marketStatusFilter === tab.id
                       ? 'bg-[#73985B] text-white border-[#5F804A]'
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -980,8 +1004,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
-            <table className="w-full text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto overscroll-x-contain border border-slate-200 rounded-xl">
+            <table className="w-full min-w-[660px] text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-mono text-[10px] border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Publicación</th>
@@ -999,12 +1023,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                     </td>
                   </tr>
                 ) : (
-                  filteredListings.map((listing) => {
+                  filteredListings.map((listing, index) => {
                     const meta = LISTING_STATUS_META[listing.status] || LISTING_STATUS_META.active;
                     const isPaused = listing.status === 'paused';
 
                     return (
-                      <tr key={listing.id} className="hover:bg-[#FAF6F0]/60 transition-colors">
+                      <tr key={`${listing.id}-${index}`} className="hover:bg-[#FAF6F0]/60 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3 min-w-[210px]">
                             <img
@@ -1201,7 +1225,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                         Participantes: {Array.from(activeThread.participants).join(', ')}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex items-center gap-2 flex-wrap flex-shrink-0">
                       <button
                         onClick={() => {
                           const wasClosed = isChatThreadClosed(activeThread.listingId);
@@ -1252,9 +1276,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                   </div>
 
                   <div className="p-4 space-y-3 max-h-[420px] overflow-y-auto bg-[#FAF6F0]/40 flex-1">
-                    {activeThread.messages.map((msg) => (
+                    {activeThread.messages.map((msg, index) => (
                       <div
-                        key={msg.id}
+                        key={`${msg.id}-${index}`}
                         className="p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3 shadow-2xs"
                       >
                         <div className="space-y-1 min-w-0">
@@ -1292,8 +1316,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
 
       {/* ================= MODAL: ALTA / EDICIÓN DE FIGURA ================= */}
       {showFigureModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#E5DFD5] rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-6">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#E5DFD5] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">
                 {editingFigureId ? 'Modificar Figura del Catálogo' : 'Alta de Nueva Figura'}
@@ -1575,8 +1599,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
 
       {/* ================= MODAL: EDITAR PUBLICACIÓN MARKETPLACE ================= */}
       {editingListing && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E5DFD5] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-[#E5DFD5] rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900 truncate pr-2">
                 Editar Anuncio — {editingListing.figureName}

@@ -89,24 +89,42 @@ interface CollectionContextType {
 
 const CollectionContext = createContext<CollectionContextType | undefined>(undefined);
 
+/**
+ * Guarantees unique items by `id` (preserving first occurrence order)
+ * to eliminate any duplicate keys from legacy localStorage caches or seed merges.
+ */
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of items) {
+    if (item && typeof item.id === 'string' && !map.has(item.id)) {
+      map.set(item.id, item);
+    }
+  }
+  return Array.from(map.values());
+}
+
 export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, addPoints, updateProfileData } = useAuth();
 
-  // 1. Figures
+  // 1. Figures (deduplicated via Map by item.id)
   const [figures, setFigures] = useState<Figure[]>(() => {
+    const cleanSeedFigures = dedupeById(INITIAL_FIGURES);
     const saved = localStorage.getItem('collectorhub_figures_v2');
     if (saved) {
       try {
         const parsed: Figure[] = JSON.parse(saved);
-        const hasUnsplash = parsed.some(
-          (f) =>
-            (f.image && f.image.includes('unsplash.com')) ||
-            (f.gallery && f.gallery.some((g) => g.includes('unsplash.com')))
-        );
-        if (!hasUnsplash) {
-          const existingIds = new Set(parsed.map((f) => f.id));
-          const missing = INITIAL_FIGURES.filter((f) => !existingIds.has(f.id));
-          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+        if (Array.isArray(parsed)) {
+          const hasUnsplash = parsed.some(
+            (f) =>
+              (f.image && f.image.includes('unsplash.com')) ||
+              (f.gallery && f.gallery.some((g) => g.includes('unsplash.com')))
+          );
+          if (!hasUnsplash) {
+            const uniqueParsed = dedupeById(parsed);
+            const existingIds = new Set(uniqueParsed.map((f) => f.id));
+            const missing = cleanSeedFigures.filter((f) => !existingIds.has(f.id));
+            return dedupeById(missing.length > 0 ? [...uniqueParsed, ...missing] : uniqueParsed);
+          }
         }
       } catch (e) {
         // fallback
@@ -115,7 +133,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // Clean old caches with unsplash URLs
     localStorage.removeItem('collectorhub_figures');
     localStorage.removeItem('nipponvault_figures');
-    return INITIAL_FIGURES;
+    return cleanSeedFigures;
   });
 
   // 2. Collection Items (Owned, Ordered, Wished)
@@ -126,7 +144,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       try {
         const parsed: UserCollectionItem[] = JSON.parse(saved);
         return Array.isArray(parsed)
-          ? parsed.filter((item) => !deletedUidSet.has(item.userId))
+          ? dedupeById(parsed.filter((item) => !deletedUidSet.has(item.userId)))
           : [];
       } catch (e) {
         // fallback
@@ -193,12 +211,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (l.realPhotos && l.realPhotos.some((p) => p.includes('unsplash.com')))
         );
         if (!hasUnsplash) {
-          const cleaned = parsed.filter((l) => !deletedUidSet.has(l.sellerId));
+          const cleaned = dedupeById(parsed.filter((l) => !deletedUidSet.has(l.sellerId)));
           const existingIds = new Set(cleaned.map((l) => l.id));
-          const missing = INITIAL_LISTINGS.filter(
+          const missing = dedupeById(INITIAL_LISTINGS).filter(
             (l) => !existingIds.has(l.id) && !deletedUidSet.has(l.sellerId)
           );
-          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
+          return dedupeById(missing.length > 0 ? [...cleaned, ...missing] : cleaned);
         }
       } catch (e) {
         // fallback
@@ -206,7 +224,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_listings');
     localStorage.removeItem('nipponvault_listings');
-    return INITIAL_LISTINGS.filter((l) => !deletedUidSet.has(l.sellerId));
+    return dedupeById(INITIAL_LISTINGS.filter((l) => !deletedUidSet.has(l.sellerId)));
   });
 
   // 4. Reviews
@@ -220,12 +238,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           (r) => r.userAvatar && r.userAvatar.includes('unsplash.com')
         );
         if (!hasUnsplash) {
-          const cleaned = parsed.filter((r) => !deletedUidSet.has(r.userId));
+          const cleaned = dedupeById(parsed.filter((r) => !deletedUidSet.has(r.userId)));
           const existingIds = new Set(cleaned.map((r) => r.id));
-          const missing = INITIAL_REVIEWS.filter(
+          const missing = dedupeById(INITIAL_REVIEWS).filter(
             (r) => !existingIds.has(r.id) && !deletedUidSet.has(r.userId)
           );
-          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
+          return dedupeById(missing.length > 0 ? [...cleaned, ...missing] : cleaned);
         }
       } catch (e) {
         // fallback
@@ -233,7 +251,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_reviews');
     localStorage.removeItem('nipponvault_reviews');
-    return INITIAL_REVIEWS.filter((r) => !deletedUidSet.has(r.userId));
+    return dedupeById(INITIAL_REVIEWS.filter((r) => !deletedUidSet.has(r.userId)));
   });
 
   // 5. User Photos
@@ -249,12 +267,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (p.photoUrl && p.photoUrl.includes('unsplash.com'))
         );
         if (!hasUnsplash) {
-          const cleaned = parsed.filter((p) => !deletedUidSet.has(p.userId));
+          const cleaned = dedupeById(parsed.filter((p) => !deletedUidSet.has(p.userId)));
           const existingIds = new Set(cleaned.map((p) => p.id));
-          const missing = INITIAL_USER_PHOTOS.filter(
+          const missing = dedupeById(INITIAL_USER_PHOTOS).filter(
             (p) => !existingIds.has(p.id) && !deletedUidSet.has(p.userId)
           );
-          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
+          return dedupeById(missing.length > 0 ? [...cleaned, ...missing] : cleaned);
         }
       } catch (e) {
         // fallback
@@ -262,7 +280,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_user_photos');
     localStorage.removeItem('nipponvault_user_photos');
-    return INITIAL_USER_PHOTOS.filter((p) => !deletedUidSet.has(p.userId));
+    return dedupeById(INITIAL_USER_PHOTOS.filter((p) => !deletedUidSet.has(p.userId)));
   });
 
   // 6. Chats

@@ -503,7 +503,7 @@ function MainAppContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-slate-800 flex flex-col selection:bg-[#73985B] selection:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FAF6F0] text-slate-800 flex flex-col selection:bg-[#73985B] selection:text-white">
       {/* Top Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -527,9 +527,9 @@ function MainAppContent() {
 
       {/* Main Content Area */}
       <main
-        className={`flex-1 w-full ${(activeTab === 'profile' || activeTab === 'inventory') && !selectedFigureId
+        className={`flex-1 w-full max-w-full min-w-0 overflow-x-hidden ${(activeTab === 'profile' || activeTab === 'inventory') && !selectedFigureId
           ? ''
-          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'
+          : 'max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6'
           }`}
       >
         {/* Dedicated Full-Screen Technical Sheet */}
@@ -667,15 +667,15 @@ function MainAppContent() {
       <footer className="border-t border-[#5F804A] bg-[#73985B] text-white py-6 text-xs shadow-inner">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-white text-[#73985B] shadow-xs flex items-center justify-center font-mono font-bold text-xs">
+            <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap text-center md:text-left">
+              <div className="w-6 h-6 rounded-md bg-white text-[#73985B] shadow-xs flex items-center justify-center font-mono font-bold text-xs flex-shrink-0">
                 CH
               </div>
               <span className="font-bold text-white tracking-tight">
                 Collector<span className="text-[#FAF6F0]">Hub</span> Archive
               </span>
-              <span className="text-white/40">|</span>
-              <span className="text-[11px] font-mono text-white/85">
+              <span className="text-white/40 hidden sm:inline">|</span>
+              <span className="text-[11px] font-mono text-white/85 w-full sm:w-auto">
                 Base de Datos y Coleccionismo Japonés C2C
               </span>
             </div>
@@ -725,7 +725,7 @@ function MainAppContent() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/15 font-mono text-[11px]">
-            <div className="flex items-center gap-6 flex-wrap">
+            <div className="flex items-center justify-center sm:justify-start gap-4 sm:gap-6 flex-wrap">
               <span className="flex items-center gap-1.5 text-white/90">
                 <Shield className="w-3.5 h-3.5 text-[#FAF6F0]" />
                 Autenticidad Verificada

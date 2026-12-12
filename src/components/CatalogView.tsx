@@ -412,7 +412,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {figuresData.latest.map(renderThumbnail)}
             </div>
           </div>
@@ -440,7 +440,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {figuresData.releases.map(renderThumbnail)}
             </div>
           </div>
@@ -469,7 +469,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {goodsData.latest.map(renderThumbnail)}
             </div>
           </div>
@@ -497,7 +497,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {goodsData.releases.map(renderThumbnail)}
             </div>
           </div>
@@ -526,7 +526,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {mediaData.latest.map(renderThumbnail)}
             </div>
           </div>
@@ -554,7 +554,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {mediaData.releases.map(renderThumbnail)}
             </div>
           </div>
@@ -583,7 +583,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+            <div className="flex items-center gap-1.5 p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs overflow-x-auto no-scrollbar max-w-full">
               <button
                 onClick={() => setActivityFeedFilter('all')}
                 className={`px-3 py-1 rounded-md font-medium transition-all ${
@@ -1045,12 +1045,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </div>
 
             {/* Dropdowns de Filtro */}
-            <div className="flex items-center gap-2 flex-wrap text-xs">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap text-xs w-full md:w-auto">
               {/* Categoría */}
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] w-full sm:w-auto"
               >
                 <option value="all">Categorías (Todas)</option>
                 <option value="Scale">Scale Figure</option>
@@ -1065,7 +1065,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={selectedMaker}
                 onChange={(e) => setSelectedMaker(e.target.value)}
-                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] max-w-[140px] truncate"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] w-full sm:max-w-[150px] truncate"
               >
                 <option value="all">Fabricantes (Todos)</option>
                 {manufacturers.map((maker) => (
@@ -1079,7 +1079,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={selectedScale}
                 onChange={(e) => setSelectedScale(e.target.value)}
-                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] w-full sm:w-auto"
               >
                 <option value="all">Escalas (Todas)</option>
                 {scales.map((scale) => (
@@ -1093,7 +1093,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50]"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs focus:outline-none focus:border-[#406D50] w-full sm:w-auto"
               >
                 <option value="date_desc">Lanzamiento: Recientes</option>
                 <option value="date_asc">Lanzamiento: Antiguos</option>
@@ -1116,7 +1116,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {filteredItems.map(renderThumbnail)}
             </div>
           )}

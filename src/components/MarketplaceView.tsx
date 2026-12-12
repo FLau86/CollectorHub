@@ -223,13 +223,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 w-full min-w-0">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-[#406D50]" />
-            Marketplace C2C de Coleccionistas
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+            <ShoppingBag className="w-5 h-5 text-[#406D50] flex-shrink-0" />
+            <span className="break-words">Marketplace C2C de Coleccionistas</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Compra y venta directa entre coleccionistas certificados con verificación de autenticidad.
@@ -239,7 +239,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#406D50] hover:bg-[#345941] text-white font-semibold text-xs transition-colors shadow-xs"
+            className="min-h-[42px] w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#406D50] hover:bg-[#345941] text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Vender una Figura (+50 PTS)
@@ -249,10 +249,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Tabs and Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200">
+        <div className="flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto no-scrollbar max-w-full">
           <button
             onClick={() => setActiveTab('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
               activeTab === 'all'
                 ? 'bg-white text-[#406D50] shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -263,7 +263,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           {user && (
             <button
               onClick={() => setActiveTab('my_listings')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'my_listings'
                   ? 'bg-white text-[#406D50] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -274,11 +274,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <select
             value={filterCondition}
             onChange={(e) => setFilterCondition(e.target.value)}
-            className="px-2.5 py-1.5 rounded bg-white border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-[#406D50]"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 focus:outline-none focus:border-[#406D50] w-full sm:w-auto"
           >
             <option value="all">Todas las condiciones</option>
             <option value="Nuevo (Sellado)">Nuevo (Sellado)</option>
@@ -292,7 +292,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             placeholder="Filtrar por figura o vendedor..."
             value={searchListingText}
             onChange={(e) => setSearchListingText(e.target.value)}
-            className="px-2.5 py-1.5 rounded bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#406D50]"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#406D50] w-full sm:w-auto"
           />
         </div>
       </div>
@@ -314,10 +314,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             return (
               <div
                 key={listing.id}
-                className="group p-3 sm:p-4 rounded-xl bg-white border border-slate-200 hover:border-[#406D50]/60 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs hover:shadow-md"
+                className="group p-3 sm:p-4 rounded-xl bg-white border border-slate-200 hover:border-[#406D50]/60 transition-all flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:shadow-md min-w-0 overflow-hidden"
               >
                 {/* Left: Thumbnail & Details */}
-                <div className="flex items-start gap-4 flex-1 min-w-0">
+                <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
                   <div
                     onClick={() => {
                       if (onOpenLightbox && listing.realPhotos?.[0]) {
@@ -399,16 +399,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
                     <h3
                       onClick={() => onOpenFigure(listing.figureId)}
-                      className="text-sm font-bold text-slate-900 truncate hover:text-[#406D50] cursor-pointer mt-0.5"
+                      className="text-sm font-bold text-slate-900 line-clamp-2 sm:truncate hover:text-[#406D50] cursor-pointer mt-0.5 break-words"
                     >
                       {listing.character} — {listing.figureName}
                     </h3>
 
-                    <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                    <p className="text-xs text-slate-600 line-clamp-2 mt-1 leading-relaxed break-words">
                       {listing.description}
                     </p>
 
-                    <div className="flex items-center gap-4 mt-2 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-2.5 sm:gap-4 mt-2 text-[11px] text-slate-500 flex-wrap">
                       <div
                         onClick={() => onOpenUserProfile && onOpenUserProfile(listing.sellerId)}
                         className="flex items-center gap-1.5 cursor-pointer group hover:text-[#406D50] transition-colors"
@@ -432,8 +432,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 </div>
 
                 {/* Right: Price & Actions */}
-                <div className="flex md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 gap-3">
-                  <div className="text-left md:text-right">
+                <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 gap-2.5 sm:gap-3">
+                  <div className="flex sm:block items-baseline justify-between text-left md:text-right">
                     <span className="text-lg font-mono font-extrabold text-[#D97706] block leading-tight">
                       ¥{listing.priceJPY.toLocaleString()}
                     </span>
@@ -442,7 +442,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
                     {isMine ? (
                       <div className="flex items-center gap-1.5">
                         <select
@@ -557,8 +557,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* CREATE LISTING MODAL (RF-26, RF-27, RF-28) */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4 text-[#406D50]" />
@@ -573,7 +573,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             </div>
 
             {/* Mode Selector Tabs (RF-26) */}
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setCreationMode('catalog')}
@@ -823,8 +823,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* REPUTATION RATING MODAL (RF-32) */}
       {showReputationModal && targetListingForRep && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl my-auto">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Star className="w-4 h-4 text-amber-500" />
               Calificar al Vendedor: {targetListingForRep.sellerName}

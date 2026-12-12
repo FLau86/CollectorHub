@@ -215,27 +215,27 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-6 space-y-5 shadow-2xl my-6">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl my-auto">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <Settings className="w-5 h-5 text-[#406D50]" />
-            <h3 className="text-base font-bold text-slate-900">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <Settings className="w-5 h-5 text-[#406D50] flex-shrink-0" />
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
               Personalización de Perfil
             </h3>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             {/* User points balance */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#D97706] font-mono text-xs font-semibold">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#D97706] font-mono text-[11px] sm:text-xs font-semibold">
               <Coins className="w-3.5 h-3.5" />
               <span>{(user?.points ?? 0).toLocaleString()} PTS</span>
             </div>
 
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 text-lg leading-none"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer"
             >
               ✕
             </button>
@@ -243,10 +243,10 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
         </div>
 
         {/* Tab buttons */}
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('showcases')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`min-h-[42px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
               activeTab === 'showcases'
                 ? 'bg-[#406D50] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 bg-slate-100'
@@ -257,7 +257,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
           </button>
           <button
             onClick={() => setActiveTab('info')}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`min-h-[42px] flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
               activeTab === 'info'
                 ? 'bg-[#406D50] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 bg-slate-100'
@@ -343,7 +343,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                         Ranuras del Expositor ({showcase.maxSlots} disponibles) — Haz clic para cambiar o asignar
                       </span>
 
-                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
                         {Array.from({ length: showcase.maxSlots }).map((_, slotIdx) => {
                           const assigned = showcase.slots.find(
                             (s) => s.slotIndex === slotIdx
@@ -725,8 +725,8 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-xl max-w-xl w-full p-5 space-y-4 shadow-2xl">
+    <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl my-auto">
         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
           <div>
             <h4 className="text-sm font-bold text-slate-900">
@@ -869,7 +869,7 @@ const SlotAssignmentModal: React.FC<SlotAssignmentModalProps> = ({
               className="w-full p-2.5 rounded bg-slate-50 border border-slate-200 text-slate-800 focus:outline-none focus:border-[#406D50] text-xs"
             />
 
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-[40vh] overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-[40vh] overflow-y-auto pr-1">
               {filteredFigures.map((fig) => (
                 <div
                   key={fig.id}

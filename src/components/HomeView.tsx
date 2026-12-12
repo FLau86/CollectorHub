@@ -70,14 +70,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const recentReviews = reviews.slice(0, 4);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-6xl mx-auto w-full min-w-0 space-y-5 sm:space-y-6">
       {/* 2-Column MFC Portal Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* ================= COLUMNA IZQUIERDA (65% / 8 cols) ================= */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-5 sm:space-y-6 min-w-0">
           {/* 1. SECCIÓN: FOTO DESTACADA */}
-          <div className="bg-white border border-[#E5DFD5] rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white border border-[#E5DFD5] rounded-xl p-3.5 sm:p-5 shadow-xs space-y-3 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded bg-[#EEF4EB] border border-[#73985B]/25 flex items-center justify-center text-[#1A3319]">
                   <Camera className="w-3.5 h-3.5 text-[#73985B]" />
@@ -157,24 +157,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         "{featuredPhoto.caption}"
                       </p>
 
-                      <div className="flex items-center justify-between pt-1 text-[11px] text-slate-300">
+                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1 text-[11px] text-slate-300">
                         <div
                           onClick={(e) => {
                             e.stopPropagation();
                             onOpenUserProfile && onOpenUserProfile(featuredPhoto.userId);
                           }}
-                          className="flex items-center gap-2 cursor-pointer group hover:text-white transition-colors"
+                          className="flex items-center gap-1.5 sm:gap-2 cursor-pointer group hover:text-white transition-colors min-w-0"
                           title="Ver perfil del coleccionista"
                         >
                           <img
                             src={featuredPhoto.userAvatar || DEFAULT_GENERIC_AVATAR}
                             alt={featuredPhoto.userName}
-                            className="w-5 h-5 rounded-full object-cover border border-white/40 group-hover:border-white"
+                            className="w-5 h-5 rounded-full object-cover border border-white/40 group-hover:border-white flex-shrink-0"
                           />
-                          <span className="text-white font-medium group-hover:underline">
+                          <span className="text-white font-medium group-hover:underline truncate max-w-[125px] sm:max-w-none">
                             {featuredPhoto.userName}
                           </span>
-                          <span className="font-mono text-slate-300">
+                          <span className="font-mono text-slate-300 hidden min-[390px]:inline">
                             • {featuredPhoto.createdAt}
                           </span>
                         </div>
@@ -251,8 +251,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* 2. SECCIÓN: DATABASES - LATEST ADDITIONS */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 shadow-xs space-y-3.5 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-6 h-6 rounded bg-[#EAF3ED] border border-[#406D50]/20 flex items-center justify-center text-[#2D5A3E]">
                   <Grid className="w-3.5 h-3.5" />
@@ -276,8 +276,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </button>
             </div>
 
-            {/* Compact grid of items per row (MFC style) */}
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
+            {/* Compact grid of items per row (2 clean cols on mobile, scaling up on tablet/desktop) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5">
               {latestFigures.map((fig) => (
                 <div
                   key={fig.id}
@@ -315,7 +315,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         {/* ================= COLUMNA DERECHA (35% / 4 cols) ================= */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-5 sm:space-y-6 min-w-0">
           {/* 1. SECCIÓN: CLASSIFIEDS / MARKETPLACE */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -468,7 +468,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       {figure?.character || 'Figura'}
                     </p>
 
-                    <p className="text-[11px] text-slate-600 italic line-clamp-2 leading-relaxed">
+                    <p className="text-[11px] text-slate-600 italic line-clamp-2 leading-relaxed break-words">
                       "{rev.comment}"
                     </p>
 

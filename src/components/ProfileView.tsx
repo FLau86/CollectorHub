@@ -391,14 +391,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {/* Zona inferior blanca: avatar superpuesto a la izquierda y textos 100% dentro del fondo blanco */}
-          <div className="px-5 sm:px-6 pb-6 bg-white relative flex flex-col lg:flex-row lg:items-start justify-between gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0 flex-1">
+          <div className="px-4 sm:px-6 pb-5 sm:pb-6 bg-white relative flex flex-col lg:flex-row lg:items-start justify-between gap-4 sm:gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-3.5 sm:gap-5 min-w-0 flex-1">
               {/* Avatar con margen negativo exclusivo (no arrastra el texto hacia el banner) */}
-              <div className="relative -mt-14 sm:-mt-16 self-start flex-shrink-0 z-10">
+              <div className="relative -mt-12 sm:-mt-16 self-start flex-shrink-0 z-10">
                 <img
                   src={activeUser.avatarUrl || DEFAULT_GENERIC_AVATAR}
                   alt={activeUser.displayName}
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
+                  className="w-22 h-22 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
                 />
                 <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#73985B] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
                   ★
@@ -408,7 +408,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {/* Bloque de nombre, insignias, biografía y metadatos con aire superior sobre blanco */}
               <div className="pt-1 sm:pt-4 space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight break-words">
                     {activeUser.displayName}
                   </h1>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/30">
@@ -422,7 +422,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   )}
                 </div>
 
-                <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
+                <p className="text-xs text-slate-600 max-w-xl leading-relaxed break-words">
                   {activeUser.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
                 </p>
 
@@ -443,7 +443,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             {/* Saldo de Puntos interactivo y botones dentro del área blanca */}
-            <div className="flex sm:flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-2.5 pt-3 lg:pt-4 border-t lg:border-t-0 border-slate-100 flex-shrink-0">
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between lg:justify-start gap-2.5 pt-3 lg:pt-4 border-t lg:border-t-0 border-slate-100 flex-shrink-0">
               {!isViewingOther && user ? (
                 <>
                   <button
@@ -517,7 +517,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-mono text-slate-500 uppercase block">Total Coleccionado</span>
               <span className="text-xl font-mono font-black text-slate-900 block mt-0.5">
@@ -683,7 +683,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             )
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
               {grailSlots.map(({ slotIdx, assigned, figure }) => {
                 const customSlotTitle = assigned?.customTitle;
 
@@ -829,7 +829,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {assignedPhotoShowcaseItems.map((item) => (
                 <div
                   key={item.id}
@@ -909,7 +909,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-6 gap-3">
               {favoritesSlots.map(({ slotIdx, assigned, figure }) => {
                 if (figure) {
                   return (
@@ -1019,7 +1019,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Estado desbloqueado vs bloqueado */}
           {yearShowcase?.unlocked ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {yearSlots.map(({ slotIdx, assigned, figure }) => {
                 if (figure) {
                   return (
@@ -1122,10 +1122,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             {/* Pestañas Nativas de Colección */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs overflow-x-auto no-scrollbar max-w-full">
               <button
                 onClick={() => setActiveTab('owned')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                   activeTab === 'owned'
                     ? 'bg-[#73985B] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1137,7 +1137,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               <button
                 onClick={() => setActiveTab('ordered')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                   activeTab === 'ordered'
                     ? 'bg-sky-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1149,7 +1149,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
               <button
                 onClick={() => setActiveTab('wished')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                   activeTab === 'wished'
                     ? 'bg-amber-600 text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1181,7 +1181,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <p className="text-[11px] text-slate-400">Explora la base de datos para añadir nuevas figuras.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2.5">
               {displayedFigures.map(({ item, fig }) => {
                 if (!fig) return null;
 
