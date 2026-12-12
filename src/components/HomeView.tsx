@@ -14,13 +14,15 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useCollection } from '../context/CollectionContext';
-import { Figure, UserPhoto, MarketplaceListing, Review } from '../types';
+import { useAuth, DEFAULT_GENERIC_AVATAR } from '../context/AuthContext';
+import { UserPhoto } from '../types';
 
 interface HomeViewProps {
   onSelectFigure: (figureId: string) => void;
   onNavigateTab: (tab: 'catalog' | 'calendar' | 'pictures' | 'marketplace') => void;
   onOpenLightbox: (imageUrl: string, title?: string, subtitle?: string) => void;
   onOpenUserProfile?: (userId: string) => void;
+  onOpenAuthModal?: () => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -28,8 +30,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTab,
   onOpenLightbox,
   onOpenUserProfile,
+  onOpenAuthModal,
 }) => {
-  const { figures, userPhotos, listings, reviews } = useCollection();
+  const { figures, userPhotos, listings, reviews, toggleLikePhoto } = useCollection();
+  const { user } = useAuth();
 
   // Active featured photo state (defaults to first photo)
   const [selectedFeaturedPhotoId, setSelectedFeaturedPhotoId] = useState<string>(
@@ -38,6 +42,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const featuredPhoto: UserPhoto | undefined =
     userPhotos.find((p) => p.id === selectedFeaturedPhotoId) || userPhotos[0];
+
+  const isFeaturedLiked = Boolean(
+    user && featuredPhoto?.likedUserIds?.includes(user.uid)
+  );
+
+  const handleToggleFeaturedLike = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!featuredPhoto) return;
+    if (!user) {
+      onOpenAuthModal?.();
+      return;
+    }
+    toggleLikePhoto(featuredPhoto.id);
+  };
 
   // Thumbnail strip of 4 user photos
   const thumbnailPhotos = userPhotos.slice(0, 4);
@@ -57,26 +75,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ================= COLUMNA IZQUIERDA (65% / 8 cols) ================= */}
         <div className="lg:col-span-8 space-y-6">
-          {/* 1. SECCIÓN: FEATURED PICTURE */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+          {/* 1. SECCIÓN: FOTO DESTACADA */}
+          <div className="bg-white border border-[#E5DFD5] rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded bg-[#EAF3ED] border border-[#406D50]/20 flex items-center justify-center text-[#2D5A3E]">
-                  <Camera className="w-3.5 h-3.5" />
+                <div className="w-6 h-6 rounded bg-[#EEF4EB] border border-[#73985B]/25 flex items-center justify-center text-[#1A3319]">
+                  <Camera className="w-3.5 h-3.5 text-[#73985B]" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                  Featured Picture
+                  Foto Destacada
                 </h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EAF3ED] text-[#2D5A3E] font-medium border border-[#406D50]/20">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EEF4EB] text-[#1A3319] font-medium border border-[#73985B]/25">
                   Comunidad
                 </span>
               </div>
 
               <button
                 onClick={() => onNavigateTab('pictures')}
-                className="text-xs text-[#406D50] hover:text-[#345941] font-medium flex items-center gap-1 group"
+                className="text-xs text-[#73985B] hover:text-[#5F804A] font-semibold flex items-center gap-1 group cursor-pointer"
               >
-                <span>Ver todas en Pictures</span>
+                <span>Ver galería completa</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
@@ -104,7 +122,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-4">
                     <div className="flex items-center justify-between">
                       <span className="px-2.5 py-1 rounded bg-black/60 backdrop-blur-sm text-[10px] font-mono text-white border border-white/20">
-                        Foto Destacada del Día
+                        Foto Destacada
                       </span>
 
                       <button
@@ -149,7 +167,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           title="Ver perfil del coleccionista"
                         >
                           <img
-                            src={featuredPhoto.userAvatar}
+                            src={featuredPhoto.userAvatar || DEFAULT_GENERIC_AVATAR}
                             alt={featuredPhoto.userName}
                             className="w-5 h-5 rounded-full object-cover border border-white/40 group-hover:border-white"
                           />
@@ -161,10 +179,33 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1 font-mono text-amber-300 bg-black/60 px-2.5 py-0.5 rounded border border-white/20">
-                          <Heart className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span>{featuredPhoto.likes} votos</span>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={handleToggleFeaturedLike}
+                          title={
+                            user
+                              ? isFeaturedLiked
+                                ? 'Quitar Me gusta'
+                                : 'Me gusta esta foto'
+                              : 'Inicia sesión para dar Me gusta'
+                          }
+                          className={`flex items-center gap-1.5 font-mono px-2.5 py-1 rounded-lg border transition-all cursor-pointer select-none ${
+                            isFeaturedLiked
+                              ? 'bg-rose-600/90 hover:bg-rose-600 text-white border-rose-400 shadow-sm'
+                              : 'bg-black/65 hover:bg-black/85 text-amber-200 hover:text-white border-white/25'
+                          }`}
+                        >
+                          <Heart
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              isFeaturedLiked
+                                ? 'fill-white text-white scale-110'
+                                : 'text-rose-400'
+                            }`}
+                          />
+                          <span className="font-bold">
+                            {featuredPhoto.likes} {featuredPhoto.likes === 1 ? 'voto' : 'votos'}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -173,7 +214,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 {/* Row of 4 Clickable Thumbnails */}
                 <div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono mb-1.5">
-                    <span>Otras tomas comunitarias (clic para seleccionar o ampliar):</span>
+                    <span>Más fotos de la comunidad</span>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {thumbnailPhotos.map((photo) => {
@@ -218,7 +259,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                    Databases - Latest Additions
+                    Últimas Adiciones al Catálogo
                   </h2>
                   <p className="text-[11px] text-slate-500 font-mono -mt-0.5">
                     Nuevos ingresos a la enciclopedia
@@ -283,7 +324,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <ShoppingBag className="w-3.5 h-3.5" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                  Classifieds / Marketplace
+                  Marketplace
                 </h2>
               </div>
 
@@ -375,7 +416,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <TrendingUp className="w-3.5 h-3.5" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                  Activity / Community
+                  Actividad de la Comunidad
                 </h2>
               </div>
               <span className="text-[10px] font-mono text-slate-400">En vivo</span>

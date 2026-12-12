@@ -428,7 +428,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
 
             {/* Instant Live Profile Header Preview */}
             <div className="rounded-xl border border-[#E5DFD5] overflow-hidden bg-white shadow-2xs">
-              <div className="h-24 w-full relative overflow-hidden bg-gradient-to-r from-[#73985B]/20 via-[#FAF6F0] to-[#A8C39F]/30">
+              <div className="h-24 w-full relative overflow-hidden border-b border-[#E5DFD5] bg-gradient-to-r from-[#73985B]/20 via-[#FAF6F0] to-[#A8C39F]/30">
                 {coverUrl ? (
                   <img
                     src={coverUrl}
@@ -443,17 +443,17 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ onClose }) =
                   </div>
                 )}
               </div>
-              <div className="px-4 pb-3 -mt-8 relative flex items-end gap-3">
+              <div className="px-4 pb-3.5 bg-white relative flex items-start gap-3.5">
                 <img
                   src={avatarUrl || DEFAULT_GENERIC_AVATAR}
                   alt="Vista previa de avatar"
-                  className="w-16 h-16 rounded-xl object-cover border-4 border-white shadow-sm bg-white flex-shrink-0"
+                  className="w-16 h-16 -mt-8 rounded-xl object-cover border-4 border-white shadow-sm bg-white flex-shrink-0 relative z-10"
                 />
-                <div className="min-w-0 pb-0.5">
+                <div className="min-w-0 pt-2.5 flex-1">
                   <p className="text-sm font-bold text-slate-900 truncate">
                     {displayName.trim() || 'Tu nombre de coleccionista'}
                   </p>
-                  <p className="text-[11px] text-slate-500 truncate">
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
                     {bio.trim() || 'Tu biografía aparecerá aquí'}
                   </p>
                 </div>

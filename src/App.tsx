@@ -4,6 +4,7 @@ import { CollectionProvider, useCollection } from './context/CollectionContext';
 import { Navbar, ActiveTab, DatabaseSection } from './components/Navbar';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { HomeView } from './components/HomeView';
+import { DatabasesHubView } from './components/DatabasesHubView';
 import { CatalogView } from './components/CatalogView';
 import { ReleaseCalendarView } from './components/ReleaseCalendarView';
 import { PicturesView } from './components/PicturesView';
@@ -30,11 +31,13 @@ import {
   Info,
 } from 'lucide-react';
 
-const INITIAL_NAV_STACK: NavHistoryEntry[] = [{ view: 'home', label: 'Inicio' }];
+const INITIAL_NAV_STACK: NavHistoryEntry[] = [
+  { view: 'home', label: 'Inicio', searchQuery: '' },
+];
 
 const DATABASE_SECTION_LABELS: Record<DatabaseSection, string> = {
-  items: 'Catálogo',
-  figures: 'Figuras',
+  items: 'Enciclopedia',
+  figures: 'Figures',
   goods: 'Goods',
   media: 'Media',
   calendar: 'Calendario',
@@ -43,6 +46,7 @@ const DATABASE_SECTION_LABELS: Record<DatabaseSection, string> = {
 
 const TAB_LABELS: Record<ActiveTab, string> = {
   home: 'Inicio',
+  'databases-hub': 'Databases',
   catalog: 'Catálogo',
   calendar: 'Calendario',
   pictures: 'Pictures',
@@ -56,6 +60,8 @@ function buildHashRoute(entry: NavHistoryEntry): string {
   switch (entry.view) {
     case 'home':
       return 'inicio';
+    case 'databases-hub':
+      return 'databases';
     case 'catalog':
       return entry.databaseSection && entry.databaseSection !== 'items'
         ? `catalogo/${entry.databaseSection}`
@@ -99,7 +105,6 @@ function MainAppContent() {
   const historyDepthRef = useRef<number>(0);
   const userRef = useRef(user);
 
-  const [searchQuery, setSearchQuery] = useState<string>('');
   const [socialToast, setSocialToast] = useState<string | null>(null);
 
   // Modals state
@@ -129,6 +134,7 @@ function MainAppContent() {
   // Derived active view properties from the top of the navigation stack
   const currentEntry = navStack[navStack.length - 1] || INITIAL_NAV_STACK[0];
   const previousEntry = navStack.length > 1 ? navStack[navStack.length - 2] : null;
+  const searchQuery = currentEntry.searchQuery || '';
 
   const selectedFigureId =
     currentEntry.view === 'figure-detail' ? currentEntry.figureId || null : null;
@@ -136,14 +142,14 @@ function MainAppContent() {
   const activeTab: ActiveTab =
     currentEntry.view === 'figure-detail'
       ? // Keep navbar highlight matched to the originating section
-        (() => {
-          for (let i = navStack.length - 2; i >= 0; i--) {
-            if (navStack[i].view !== 'figure-detail') {
-              return navStack[i].view as ActiveTab;
-            }
+      (() => {
+        for (let i = navStack.length - 2; i >= 0; i--) {
+          if (navStack[i].view !== 'figure-detail') {
+            return navStack[i].view as ActiveTab;
           }
-          return 'catalog';
-        })()
+        }
+        return 'catalog';
+      })()
       : (currentEntry.view as ActiveTab);
 
   const databaseSection: DatabaseSection = currentEntry.databaseSection || 'items';
@@ -396,7 +402,43 @@ function MainAppContent() {
     }, 3500);
   };
 
-  // Navigate to figure technical sheet (preserves stack for Home/Catalog/Marketplace/Related A -> B -> C)
+  // Update contextual searchQuery bound to the active navigation stack entry
+  const handleSearchQueryChange = useCallback(
+    (q: string) => {
+      const currentStack = navStackRef.current;
+      const top = currentStack[currentStack.length - 1];
+      if (!top) return;
+
+      const isFilterableView = top.view === 'catalog' || top.view === 'marketplace';
+
+      if (isFilterableView) {
+        const updatedTop: NavHistoryEntry = { ...top, searchQuery: q };
+        const updatedStack = [...currentStack.slice(0, -1), updatedTop];
+        navStackRef.current = updatedStack;
+        setNavStack(updatedStack);
+        try {
+          window.history.replaceState(
+            { navStack: updatedStack },
+            '',
+            '#' + buildHashRoute(updatedTop)
+          );
+        } catch {
+          // ignore
+        }
+      } else if (q.trim()) {
+        // Searching from a non-filterable view opens Catalog and stores the search on that stack entry
+        navigateTo({
+          view: 'catalog',
+          databaseSection: 'items',
+          label: 'Catálogo',
+          searchQuery: q,
+        });
+      }
+    },
+    [navigateTo]
+  );
+
+  // Navigate to figure technical sheet (clears header search while preserving it in previous stack entry)
   const handleOpenFigure = (figureId: string) => {
     const fig = figures.find((f) => f.id === figureId);
     const shortLabel = fig ? fig.character || fig.name : 'Detalle de Figura';
@@ -404,18 +446,21 @@ function MainAppContent() {
       view: 'figure-detail',
       figureId,
       label: shortLabel,
+      searchQuery: '',
     });
   };
 
-  const handleSelectDatabaseSection = (section: DatabaseSection) => {
-    navigateTo(
-      {
-        view: 'catalog',
-        databaseSection: section,
-        label: DATABASE_SECTION_LABELS[section] || 'Catálogo',
-      },
-      { resetRoot: true }
-    );
+  const handleSelectDatabaseSection = (
+    section: DatabaseSection,
+    options?: { fromHub?: boolean; initialSearch?: string }
+  ) => {
+    const entry: NavHistoryEntry = {
+      view: 'catalog',
+      databaseSection: section,
+      label: DATABASE_SECTION_LABELS[section] || 'Catálogo',
+      searchQuery: options?.initialSearch || '',
+    };
+    navigateTo(entry, { resetRoot: !options?.fromHub });
   };
 
   const handleSelectTopTab = (tab: ActiveTab) => {
@@ -423,7 +468,14 @@ function MainAppContent() {
       return;
     }
     if (tab === 'home') {
-      navigateTo({ view: 'home', label: 'Inicio' });
+      navigateTo({ view: 'home', label: 'Inicio', searchQuery: '' });
+      return;
+    }
+    if (tab === 'databases-hub') {
+      navigateTo(
+        { view: 'databases-hub', label: 'Databases', searchQuery: '' },
+        { resetRoot: true }
+      );
       return;
     }
     if (tab === 'catalog') {
@@ -433,6 +485,7 @@ function MainAppContent() {
           view: 'catalog',
           databaseSection: nextSection,
           label: DATABASE_SECTION_LABELS[nextSection] || 'Catálogo',
+          searchQuery: '',
         },
         { resetRoot: true }
       );
@@ -443,6 +496,7 @@ function MainAppContent() {
         view: tab,
         viewedUserId: null,
         label: TAB_LABELS[tab] || 'Inicio',
+        searchQuery: '',
       },
       { resetRoot: true }
     );
@@ -465,15 +519,7 @@ function MainAppContent() {
         onOpenPointsModal={() => setShowPointsModal(true)}
         onAfterLogout={handleAfterLogout}
         searchQuery={searchQuery}
-        setSearchQuery={(q) => {
-          setSearchQuery(q);
-          if (currentEntry.view !== 'catalog' && q.trim()) {
-            navigateTo(
-              { view: 'catalog', databaseSection: 'items', label: 'Catálogo' },
-              { resetRoot: true }
-            );
-          }
-        }}
+        setSearchQuery={handleSearchQueryChange}
       />
 
       {/* Global Clickable Breadcrumbs */}
@@ -481,11 +527,10 @@ function MainAppContent() {
 
       {/* Main Content Area */}
       <main
-        className={`flex-1 w-full ${
-          (activeTab === 'profile' || activeTab === 'inventory') && !selectedFigureId
-            ? ''
-            : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'
-        }`}
+        className={`flex-1 w-full ${(activeTab === 'profile' || activeTab === 'inventory') && !selectedFigureId
+          ? ''
+          : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6'
+          }`}
       >
         {/* Dedicated Full-Screen Technical Sheet */}
         {selectedFigureId ? (
@@ -514,6 +559,24 @@ function MainAppContent() {
                   }
                 }}
                 onOpenLightbox={handleOpenLightbox}
+                onOpenUserProfile={handleOpenUserProfile}
+                onOpenAuthModal={() => {
+                  setAuthModalMode('login');
+                  setShowAuthModal(true);
+                }}
+              />
+            )}
+
+            {/* 1.5 DATABASES HUB */}
+            {activeTab === 'databases-hub' && (
+              <DatabasesHubView
+                onSelectSection={(section, initialSearch) =>
+                  handleSelectDatabaseSection(section, {
+                    fromHub: true,
+                    initialSearch,
+                  })
+                }
+                onSelectFigure={handleOpenFigure}
                 onOpenUserProfile={handleOpenUserProfile}
               />
             )}
@@ -545,6 +608,10 @@ function MainAppContent() {
                 onOpenFigure={handleOpenFigure}
                 onOpenLightbox={handleOpenLightbox}
                 onOpenUserProfile={handleOpenUserProfile}
+                onOpenAuthModal={() => {
+                  setAuthModalMode('login');
+                  setShowAuthModal(true);
+                }}
               />
             )}
 
@@ -555,6 +622,7 @@ function MainAppContent() {
                 onOpenFigure={handleOpenFigure}
                 onOpenLightbox={handleOpenLightbox}
                 onOpenUserProfile={handleOpenUserProfile}
+                searchQuery={searchQuery}
               />
             )}
 

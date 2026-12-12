@@ -17,7 +17,12 @@ import {
   INITIAL_REVIEWS,
   INITIAL_USER_PHOTOS,
 } from '../data/seedFigures';
-import { useAuth, DEFAULT_GENERIC_AVATAR } from './AuthContext';
+import {
+  useAuth,
+  DEFAULT_GENERIC_AVATAR,
+  USER_PURGED_EVENT,
+  readDeletedUids,
+} from './AuthContext';
 
 interface CollectionContextType {
   figures: Figure[];
@@ -78,6 +83,8 @@ interface CollectionContextType {
   // Notifications
   markAlertAsRead: (alertId: string) => void;
   clearAllAlerts: () => void;
+  // Admin User Data Purge
+  purgeUserData: (uid: string, email?: string) => void;
 }
 
 const CollectionContext = createContext<CollectionContextType | undefined>(undefined);
@@ -113,10 +120,14 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 2. Collection Items (Owned, Ordered, Wished)
   const [collectionItems, setCollectionItems] = useState<UserCollectionItem[]>(() => {
+    const deletedUidSet = new Set(readDeletedUids());
     const saved = localStorage.getItem('collectorhub_collection_v2');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed: UserCollectionItem[] = JSON.parse(saved);
+        return Array.isArray(parsed)
+          ? parsed.filter((item) => !deletedUidSet.has(item.userId))
+          : [];
       } catch (e) {
         // fallback
       }
@@ -171,6 +182,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // 3. Marketplace Listings
   const [listings, setListings] = useState<MarketplaceListing[]>(() => {
+    const deletedUidSet = new Set(readDeletedUids());
     const saved = localStorage.getItem('collectorhub_listings_v2');
     if (saved) {
       try {
@@ -181,9 +193,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (l.realPhotos && l.realPhotos.some((p) => p.includes('unsplash.com')))
         );
         if (!hasUnsplash) {
-          const existingIds = new Set(parsed.map((l) => l.id));
-          const missing = INITIAL_LISTINGS.filter((l) => !existingIds.has(l.id));
-          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+          const cleaned = parsed.filter((l) => !deletedUidSet.has(l.sellerId));
+          const existingIds = new Set(cleaned.map((l) => l.id));
+          const missing = INITIAL_LISTINGS.filter(
+            (l) => !existingIds.has(l.id) && !deletedUidSet.has(l.sellerId)
+          );
+          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
         }
       } catch (e) {
         // fallback
@@ -191,11 +206,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_listings');
     localStorage.removeItem('nipponvault_listings');
-    return INITIAL_LISTINGS;
+    return INITIAL_LISTINGS.filter((l) => !deletedUidSet.has(l.sellerId));
   });
 
   // 4. Reviews
   const [reviews, setReviews] = useState<Review[]>(() => {
+    const deletedUidSet = new Set(readDeletedUids());
     const saved = localStorage.getItem('collectorhub_reviews_v2');
     if (saved) {
       try {
@@ -204,9 +220,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           (r) => r.userAvatar && r.userAvatar.includes('unsplash.com')
         );
         if (!hasUnsplash) {
-          const existingIds = new Set(parsed.map((r) => r.id));
-          const missing = INITIAL_REVIEWS.filter((r) => !existingIds.has(r.id));
-          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+          const cleaned = parsed.filter((r) => !deletedUidSet.has(r.userId));
+          const existingIds = new Set(cleaned.map((r) => r.id));
+          const missing = INITIAL_REVIEWS.filter(
+            (r) => !existingIds.has(r.id) && !deletedUidSet.has(r.userId)
+          );
+          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
         }
       } catch (e) {
         // fallback
@@ -214,11 +233,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_reviews');
     localStorage.removeItem('nipponvault_reviews');
-    return INITIAL_REVIEWS;
+    return INITIAL_REVIEWS.filter((r) => !deletedUidSet.has(r.userId));
   });
 
   // 5. User Photos
   const [userPhotos, setUserPhotos] = useState<UserPhoto[]>(() => {
+    const deletedUidSet = new Set(readDeletedUids());
     const saved = localStorage.getItem('collectorhub_user_photos_v2');
     if (saved) {
       try {
@@ -229,9 +249,12 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             (p.photoUrl && p.photoUrl.includes('unsplash.com'))
         );
         if (!hasUnsplash) {
-          const existingIds = new Set(parsed.map((p) => p.id));
-          const missing = INITIAL_USER_PHOTOS.filter((p) => !existingIds.has(p.id));
-          return missing.length > 0 ? [...parsed, ...missing] : parsed;
+          const cleaned = parsed.filter((p) => !deletedUidSet.has(p.userId));
+          const existingIds = new Set(cleaned.map((p) => p.id));
+          const missing = INITIAL_USER_PHOTOS.filter(
+            (p) => !existingIds.has(p.id) && !deletedUidSet.has(p.userId)
+          );
+          return missing.length > 0 ? [...cleaned, ...missing] : cleaned;
         }
       } catch (e) {
         // fallback
@@ -239,7 +262,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     localStorage.removeItem('collectorhub_user_photos');
     localStorage.removeItem('nipponvault_user_photos');
-    return INITIAL_USER_PHOTOS;
+    return INITIAL_USER_PHOTOS.filter((p) => !deletedUidSet.has(p.userId));
   });
 
   // 6. Chats
@@ -766,6 +789,71 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setAllWishlistAlerts((prev) => prev.filter((a) => a.userId !== user.uid));
   };
 
+  // Purge all live React states associated with a deleted or re-registered user
+  const purgeUserData = React.useCallback((uid: string, _email?: string) => {
+    if (!uid) return;
+    setCollectionItems((prev) => prev.filter((item) => item.userId !== uid));
+    setAllWishlistAlerts((prev) => prev.filter((alert) => alert.userId !== uid));
+    setListings((prev) =>
+      prev
+        .filter((l) => l.sellerId !== uid)
+        .map((l) =>
+          l.pendingBuyerId === uid && l.status === 'pending_confirmation'
+            ? {
+                ...l,
+                status: 'active',
+                pendingBuyerId: undefined,
+                pendingBuyerName: undefined,
+              }
+            : l
+        )
+    );
+    setUserPhotos((prev) =>
+      prev
+        .filter((p) => p.userId !== uid)
+        .map((p) => {
+          if (p.likedUserIds?.includes(uid)) {
+            const nextLiked = p.likedUserIds.filter((id) => id !== uid);
+            return {
+              ...p,
+              likes: Math.max(0, p.likes - 1),
+              likedUserIds: nextLiked,
+            };
+          }
+          return p;
+        })
+    );
+    setReviews((prev) =>
+      prev
+        .filter((r) => r.userId !== uid)
+        .map((r) => {
+          if (r.helpfulUserIds?.includes(uid)) {
+            const nextHelpful = r.helpfulUserIds.filter((id) => id !== uid);
+            return {
+              ...r,
+              helpfulVotes: nextHelpful.length,
+              helpfulUserIds: nextHelpful,
+            };
+          }
+          return r;
+        })
+    );
+    setChats((prev) =>
+      prev.filter((m) => m.senderId !== uid && m.receiverId !== uid)
+    );
+  }, []);
+
+  useEffect(() => {
+    const handlePurgeEvent = (event: Event) => {
+      const customEvt = event as CustomEvent<{ uid?: string; email?: string }>;
+      if (customEvt.detail?.uid) {
+        purgeUserData(customEvt.detail.uid, customEvt.detail.email);
+      }
+    };
+    window.addEventListener(USER_PURGED_EVENT, handlePurgeEvent);
+    return () => window.removeEventListener(USER_PURGED_EVENT, handlePurgeEvent);
+  }, [purgeUserData]);
+
   return (
     <CollectionContext.Provider
       value={{
@@ -808,6 +896,7 @@ export const CollectionProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         toggleLikePhoto,
         markAlertAsRead,
         clearAllAlerts,
+        purgeUserData,
       }}
     >
       {children}

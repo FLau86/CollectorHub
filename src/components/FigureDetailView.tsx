@@ -25,6 +25,8 @@ function getDynamicBackLabel(previousEntry?: NavHistoryEntry | null): string {
   switch (previousEntry.view) {
     case 'home':
       return 'Volver al Inicio';
+    case 'databases-hub':
+      return 'Volver a Databases';
     case 'catalog':
       return 'Volver al Catálogo';
     case 'calendar':
@@ -206,12 +208,12 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
         </div>
       </div>
 
-      {/* DISTRIBUCIÓN EQUILIBRADA A DOS COLUMNAS (60% / 40%) */}
+      {/* DISTRIBUCIÓN EQUILIBRADA A DOS COLUMNAS (50% / 50% ESTILO BOUTIQUE JAPONESA) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* ================= COLUMNA IZQUIERDA (60% / 7 cols) ================= */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Galería Oficial: Imagen Principal y Carrusel Inferior de Miniaturas */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
+        {/* ================= COLUMNA IZQUIERDA (50% / 6 cols) ================= */}
+        <div className="lg:col-span-6 space-y-6">
+          {/* Galería Oficial Protagonista: Imagen Vertical Alta y Miniaturas Alineadas */}
+          <div className="bg-white border border-[#E5DFD5] rounded-2xl p-2 sm:p-3 space-y-2.5 shadow-xs">
             <div
               onClick={() =>
                 onOpenLightbox?.(
@@ -220,7 +222,7 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                   `${figure.character} • ${figure.manufacturer} (${figure.scale})`
                 )
               }
-              className="h-80 sm:h-96 w-full rounded-lg overflow-hidden bg-slate-50 border border-slate-200 flex items-center justify-center p-3 relative cursor-pointer group"
+              className="h-[480px] sm:h-[560px] lg:h-[620px] w-full rounded-xl overflow-hidden bg-[#FAF6F0]/60 border border-[#E5DFD5] flex items-center justify-center p-1.5 sm:p-2 relative cursor-pointer group"
               title="Clic para ampliar imagen oficial"
             >
               <img
@@ -229,10 +231,10 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
                 className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
               />
               <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded bg-black/75 backdrop-blur-xs border border-white/20 text-white font-mono text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/20 text-white font-mono text-[11px] font-bold">
                   {figure.category}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-black/75 backdrop-blur-xs border border-white/20 text-slate-200 font-mono text-[11px]">
+                <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/20 text-slate-200 font-mono text-[11px]">
                   {figure.scale}
                 </span>
               </div>
@@ -240,15 +242,16 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
 
             {/* Carrusel inferior de miniaturas oficiales */}
             {figure.gallery && figure.gallery.length > 1 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex items-center justify-center sm:justify-start gap-2 overflow-x-auto pt-0.5 pb-1 px-0.5">
                 {figure.gallery.map((imgUrl, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setActivePhoto(imgUrl)}
-                    className={`w-14 h-14 rounded-md overflow-hidden border flex-shrink-0 bg-slate-50 transition-all ${
+                    className={`w-16 h-16 rounded-lg overflow-hidden border flex-shrink-0 bg-slate-50 transition-all cursor-pointer ${
                       (activePhoto || figure.image) === imgUrl
-                        ? 'border-[#406D50] ring-2 ring-[#406D50]/30'
-                        : 'border-slate-200 opacity-60 hover:opacity-100'
+                        ? 'border-[#73985B] ring-2 ring-[#73985B]/30 opacity-100'
+                        : 'border-slate-200 opacity-65 hover:opacity-100'
                     }`}
                   >
                     <img
@@ -482,8 +485,8 @@ export const FigureDetailView: React.FC<FigureDetailViewProps> = ({
           </div>
         </div>
 
-        {/* ================= COLUMNA DERECHA (40% / 5 cols) ================= */}
-        <div className="lg:col-span-5 space-y-6">
+        {/* ================= COLUMNA DERECHA (50% / 6 cols) ================= */}
+        <div className="lg:col-span-6 space-y-6">
           {/* Panel de Estado de Colección (Owned, Ordered, Wished) */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3.5 shadow-xs">
             <span className="text-xs font-mono text-[#406D50] font-bold uppercase tracking-wider block">

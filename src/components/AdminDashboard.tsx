@@ -127,6 +127,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
     toggleCloseChatThread,
     deleteChatThread,
     isChatThreadClosed,
+    purgeUserData,
   } = useCollection();
 
   const [activeSection, setActiveSection] = useState<AdminSection>('catalog');
@@ -884,11 +885,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToHome }) 
                             onClick={() =>
                               setConfirmModal({
                                 title: 'Eliminar cuenta de usuario',
-                                description: `¿Confirmas la eliminación definitiva del usuario "${u.displayName}" (${u.email})?`,
+                                description: `¿Confirmas la eliminación definitiva del usuario "${u.displayName}" (${u.email})? Se borrarán todos sus datos asociados (colección, vitrinas, historial de puntos, notificaciones y publicaciones).`,
                                 onConfirm: () => {
                                   const ok = adminDeleteUser(u.uid);
                                   if (ok) {
-                                    notify(`Usuario "${u.displayName}" eliminado correctamente.`);
+                                    purgeUserData(u.uid, u.email);
+                                    notify(
+                                      `Usuario "${u.displayName}" y todos sus datos asociados fueron eliminados.`
+                                    );
                                   } else {
                                     notify(
                                       'No está permitido eliminar al administrador oficial.',

@@ -8,7 +8,14 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialMode = 'login' }) => {
-  const { user, loginWithEmail, registerWithEmail, signInWithGoogle, resetPassword } = useAuth();
+  const {
+    user,
+    loginWithEmail,
+    registerWithEmail,
+    loginWithGoogle,
+    registerWithGoogle,
+    resetPassword,
+  } = useAuth();
 
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode);
   const [email, setEmail] = useState('');
@@ -31,12 +38,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialMode = 'lo
     setMessage(null);
   }, [initialMode]);
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (activeMode: 'login' | 'register') => {
     setError(null);
     setMessage(null);
     setLoading(true);
     try {
-      await signInWithGoogle();
+      if (activeMode === 'register') {
+        await registerWithGoogle();
+      } else {
+        await loginWithGoogle();
+      }
     } catch (err: any) {
       setError(err?.message || 'No se pudo iniciar sesión con Google.');
     } finally {
@@ -99,7 +110,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, initialMode = 'lo
           <div className="space-y-3">
             <button
               type="button"
-              onClick={handleGoogleSignIn}
+              onClick={() => handleGoogleSignIn(mode === 'register' ? 'register' : 'login')}
               disabled={loading}
               className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-semibold text-xs shadow-sm transition-all cursor-pointer disabled:opacity-60"
             >

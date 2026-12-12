@@ -26,6 +26,7 @@ import { Figure } from '../types';
 
 export type ActiveTab =
   | 'home'
+  | 'databases-hub'
   | 'catalog'
   | 'calendar'
   | 'pictures'
@@ -72,6 +73,38 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const databasesDropdownRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
+  const closeDatabasesTimerRef = useRef<number | null>(null);
+
+  const cancelCloseDatabasesTimer = () => {
+    if (closeDatabasesTimerRef.current !== null) {
+      window.clearTimeout(closeDatabasesTimerRef.current);
+      closeDatabasesTimerRef.current = null;
+    }
+  };
+
+  const handleOpenDatabasesDropdown = () => {
+    cancelCloseDatabasesTimer();
+    setShowDatabasesDropdown(true);
+  };
+
+  const handleScheduleCloseDatabasesDropdown = () => {
+    cancelCloseDatabasesTimer();
+    closeDatabasesTimerRef.current = window.setTimeout(() => {
+      setShowDatabasesDropdown(false);
+      closeDatabasesTimerRef.current = null;
+    }, 250);
+  };
+
+  const handleCloseDatabasesNow = () => {
+    cancelCloseDatabasesTimer();
+    setShowDatabasesDropdown(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      cancelCloseDatabasesTimer();
+    };
+  }, []);
 
   const unreadAlerts = wishlistAlerts.filter((a) => !a.read);
 
@@ -137,183 +170,199 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Nav Links (MFC Style: Databases, Pictures, Marketplace) */}
           <nav className="hidden md:flex items-center gap-1.5">
-            {/* Databases dropdown */}
+            {/* Databases dropdown with continuous hover bridge and 250ms close timer */}
             <div
               ref={databasesDropdownRef}
               className="relative"
-              onMouseEnter={() => setShowDatabasesDropdown(true)}
-              onMouseLeave={() => setShowDatabasesDropdown(false)}
+              onMouseEnter={handleOpenDatabasesDropdown}
+              onMouseLeave={handleScheduleCloseDatabasesDropdown}
             >
               <button
-                onClick={() => setShowDatabasesDropdown(!showDatabasesDropdown)}
+                type="button"
+                onMouseEnter={handleOpenDatabasesDropdown}
+                onClick={() => {
+                  handleCloseDatabasesNow();
+                  setActiveTab('databases-hub');
+                }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  activeTab === 'catalog' || activeTab === 'calendar'
+                  activeTab === 'databases-hub' || activeTab === 'catalog' || activeTab === 'calendar'
                     ? 'bg-white/20 text-white font-semibold border border-white/30 shadow-xs'
                     : 'text-white/90 hover:text-white hover:bg-white/10'
                 }`}
               >
                 <Database className="w-3.5 h-3.5 text-[#FAF6F0]" />
                 <span>Databases</span>
-                <ChevronDown className="w-3 h-3 text-white/80" />
+                <ChevronDown
+                  className={`w-3 h-3 text-white/80 transition-transform duration-150 ${
+                    showDatabasesDropdown ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
 
-              {/* Databases Submenu (MFC Structure) */}
+              {/* Transparent pt-2 bridge wrapper prevents any empty hover gap */}
               {showDatabasesDropdown && (
-                <div className="absolute left-0 mt-1 w-64 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 z-50 text-xs divide-y divide-slate-100">
-                  <div className="space-y-0.5 pb-1">
-                    {/* 1. Figuras */}
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('figures');
-                        } else {
-                          setActiveTab('catalog');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        activeTab === 'catalog' && databaseSection === 'figures'
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Sparkles className="w-4 h-4 text-[#406D50] flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Figuras</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          Scale, Nendoroid, Figma, Prize
-                        </span>
-                      </div>
-                    </button>
+                <div
+                  onMouseEnter={handleOpenDatabasesDropdown}
+                  onMouseLeave={handleScheduleCloseDatabasesDropdown}
+                  className="absolute left-0 top-full pt-2 z-50"
+                >
+                  <div className="w-64 rounded-xl bg-white border border-[#E5DFD5] shadow-xl p-1.5 text-xs divide-y divide-slate-100">
+                    <div className="space-y-0.5 pb-1">
+                      {/* 1. Figuras */}
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('figures');
+                          } else {
+                            setActiveTab('catalog');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'catalog' && databaseSection === 'figures'
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4 text-[#73985B] flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Figuras</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            Scale, Nendoroid, Figma, Prize
+                          </span>
+                        </div>
+                      </button>
 
-                    {/* 2. Goods */}
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('goods');
-                        } else {
-                          setActiveTab('catalog');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        activeTab === 'catalog' && databaseSection === 'goods'
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Package className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Goods</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          Peluches, llaveros, réplicas, pins
-                        </span>
-                      </div>
-                    </button>
+                      {/* 2. Goods */}
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('goods');
+                          } else {
+                            setActiveTab('catalog');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'catalog' && databaseSection === 'goods'
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Package className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Goods</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            Peluches, llaveros, réplicas, pins
+                          </span>
+                        </div>
+                      </button>
 
-                    {/* 3. Media */}
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('media');
-                        } else {
-                          setActiveTab('catalog');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        activeTab === 'catalog' && databaseSection === 'media'
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Disc className="w-4 h-4 text-purple-600 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Media</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          CDs, soundtracks, manga, artbooks
-                        </span>
-                      </div>
-                    </button>
-                  </div>
+                      {/* 3. Media */}
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('media');
+                          } else {
+                            setActiveTab('catalog');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'catalog' && databaseSection === 'media'
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Disc className="w-4 h-4 text-purple-600 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Media</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            CDs, soundtracks, manga, artbooks
+                          </span>
+                        </div>
+                      </button>
+                    </div>
 
-                  <div className="space-y-0.5 pt-1 pb-1">
-                    {/* 4. Calendario de Salidas */}
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('calendar');
-                        } else {
-                          setActiveTab('calendar');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        (activeTab === 'calendar' || (activeTab === 'catalog' && databaseSection === 'calendar'))
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Calendar className="w-4 h-4 text-sky-600 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Calendario de Salidas</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          Lanzamientos por mes y día
-                        </span>
-                      </div>
-                    </button>
+                    <div className="space-y-0.5 pt-1 pb-1">
+                      {/* 4. Calendario de Salidas */}
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('calendar');
+                          } else {
+                            setActiveTab('calendar');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'calendar' ||
+                          (activeTab === 'catalog' && databaseSection === 'calendar')
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Calendar className="w-4 h-4 text-sky-600 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Calendario de Salidas</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            Lanzamientos por mes y día
+                          </span>
+                        </div>
+                      </button>
 
-                    {/* 5. Actividad Reciente */}
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('activity');
-                        } else {
-                          setActiveTab('catalog');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        activeTab === 'catalog' && databaseSection === 'activity'
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Activity className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Actividad Reciente</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          Últimas adiciones, fotos y reseñas
-                        </span>
-                      </div>
-                    </button>
-                  </div>
+                      {/* 5. Actividad Reciente */}
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('activity');
+                          } else {
+                            setActiveTab('catalog');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'catalog' && databaseSection === 'activity'
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Activity className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Actividad Reciente</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            Últimas adiciones, fotos y reseñas
+                          </span>
+                        </div>
+                      </button>
+                    </div>
 
-                  {/* 6. Catálogo General / Todos los Items */}
-                  <div className="pt-1">
-                    <button
-                      onClick={() => {
-                        if (onSelectDatabaseSection) {
-                          onSelectDatabaseSection('items');
-                        } else {
-                          setActiveTab('catalog');
-                        }
-                        setShowDatabasesDropdown(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        activeTab === 'catalog' && databaseSection === 'items'
-                          ? 'bg-[#EAF3ED] text-[#2D5A3E] font-semibold'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <Layers className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <span className="block font-medium">Explorador General (Items)</span>
-                        <span className="text-[10px] text-slate-500 font-mono truncate block">
-                          Filtros densos multi-criterio
-                        </span>
-                      </div>
-                    </button>
+                    {/* 6. Enciclopedia / Explorador General */}
+                    <div className="pt-1">
+                      <button
+                        onClick={() => {
+                          handleCloseDatabasesNow();
+                          if (onSelectDatabaseSection) {
+                            onSelectDatabaseSection('items');
+                          } else {
+                            setActiveTab('catalog');
+                          }
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          activeTab === 'catalog' && databaseSection === 'items'
+                            ? 'bg-[#EEF4EB] text-[#1A3319] font-semibold'
+                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        <Layers className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <span className="block font-medium">Enciclopedia Completa</span>
+                          <span className="text-[10px] text-slate-500 font-mono truncate block">
+                            Explorador general y fabricantes
+                          </span>
+                        </div>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -626,15 +675,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           Inicio
         </button>
         <button
-          onClick={() => {
-            if (onSelectDatabaseSection) {
-              onSelectDatabaseSection('items');
-            } else {
-              setActiveTab('catalog');
-            }
-          }}
+          onClick={() => setActiveTab('databases-hub')}
           className={`flex flex-col items-center gap-1 text-[11px] ${
-            activeTab === 'catalog' || activeTab === 'calendar' ? 'text-white font-bold' : 'text-white/70'
+            activeTab === 'databases-hub' || activeTab === 'catalog' || activeTab === 'calendar'
+              ? 'text-white font-bold'
+              : 'text-white/70'
           }`}
         >
           <Database className="w-4 h-4" />

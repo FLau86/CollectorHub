@@ -32,6 +32,7 @@ interface MarketplaceViewProps {
   onOpenFigure: (figureId: string) => void;
   onOpenLightbox?: (url: string, title?: string, subtitle?: string) => void;
   onOpenUserProfile?: (userId: string) => void;
+  searchQuery?: string;
 }
 
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
@@ -39,6 +40,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   onOpenFigure,
   onOpenLightbox,
   onOpenUserProfile,
+  searchQuery = '',
 }) => {
   const {
     listings,
@@ -201,18 +203,20 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     setRepComment('');
   };
 
-  // Filter listings
+  // Filter listings (combines contextual navbar searchQuery and local search filter)
+  const effectiveSearch = (searchQuery.trim() || searchListingText.trim()).toLowerCase();
   const filteredListings = listings.filter((l) => {
     if (activeTab === 'my_listings') {
       if (l.sellerId !== user?.uid) return false;
     }
     if (filterCondition !== 'all' && l.itemCondition !== filterCondition) return false;
-    if (searchListingText.trim()) {
-      const q = searchListingText.toLowerCase();
+    if (effectiveSearch) {
       return (
-        l.figureName.toLowerCase().includes(q) ||
-        l.character.toLowerCase().includes(q) ||
-        l.sellerName.toLowerCase().includes(q)
+        l.figureName.toLowerCase().includes(effectiveSearch) ||
+        l.character.toLowerCase().includes(effectiveSearch) ||
+        l.franchise.toLowerCase().includes(effectiveSearch) ||
+        l.manufacturer.toLowerCase().includes(effectiveSearch) ||
+        l.sellerName.toLowerCase().includes(effectiveSearch)
       );
     }
     return true;

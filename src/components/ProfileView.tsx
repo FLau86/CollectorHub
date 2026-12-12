@@ -33,6 +33,8 @@ function getProfileBackLabel(previousEntry?: NavHistoryEntry | null): string {
   switch (previousEntry.view) {
     case 'home':
       return 'Volver al Inicio';
+    case 'databases-hub':
+      return 'Volver a Databases';
     case 'catalog':
       return 'Volver al Catálogo';
     case 'calendar':
@@ -370,9 +372,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         {/* ================= 1. CABECERA Y DATOS DEL COLECCIONISTA ================= */}
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-          {/* Banner superior (si tiene coverUrl lo muestra, de lo contrario un banner neutro elegante) */}
-          <div className="h-32 sm:h-44 w-full relative overflow-hidden bg-gradient-to-r from-[#A8C39F]/30 via-[#FAF6F0] to-[#73985B]/20">
+        <div className="bg-white border border-[#E5DFD5] rounded-2xl overflow-hidden shadow-xs">
+          {/* Banner superior claramente separado de la zona de texto */}
+          <div className="h-36 sm:h-48 w-full relative overflow-hidden border-b border-[#E5DFD5] bg-gradient-to-r from-[#A8C39F]/30 via-[#FAF6F0] to-[#73985B]/20">
             {activeUser.coverUrl ? (
               <img
                 src={activeUser.coverUrl}
@@ -388,36 +390,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             )}
           </div>
 
-          <div className="p-5 sm:p-6 -mt-10 sm:-mt-12 relative flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-            <div className="flex items-start sm:items-end gap-4">
-              <div className="relative">
+          {/* Zona inferior blanca: avatar superpuesto a la izquierda y textos 100% dentro del fondo blanco */}
+          <div className="px-5 sm:px-6 pb-6 bg-white relative flex flex-col lg:flex-row lg:items-start justify-between gap-5">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0 flex-1">
+              {/* Avatar con margen negativo exclusivo (no arrastra el texto hacia el banner) */}
+              <div className="relative -mt-14 sm:-mt-16 self-start flex-shrink-0 z-10">
                 <img
                   src={activeUser.avatarUrl || DEFAULT_GENERIC_AVATAR}
                   alt={activeUser.displayName}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 border-white shadow-md bg-white flex-shrink-0"
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-white shadow-md bg-white"
                 />
                 <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#73985B] text-white flex items-center justify-center font-bold text-[10px] shadow-xs border-2 border-white">
                   ★
                 </div>
               </div>
 
-              <div className="space-y-1">
+              {/* Bloque de nombre, insignias, biografía y metadatos con aire superior sobre blanco */}
+              <div className="pt-1 sm:pt-4 space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
                     {activeUser.displayName}
                   </h1>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#EEF4EB] text-[#1A3319] border border-[#73985B]/30">
                     Coleccionista Verificado
                   </span>
                   {!activeUser.isPublic && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
                       <Lock className="w-3 h-3 text-[#D97706]" />
                       Perfil Privado
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-600 max-w-xl leading-relaxed line-clamp-2">
+                <p className="text-xs text-slate-600 max-w-xl leading-relaxed">
                   {activeUser.bio || 'Coleccionista activo en la base de datos enciclopédica de CollectorHub.'}
                 </p>
 
@@ -437,13 +442,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
 
-            {/* Saldo de Puntos interactivo y botones */}
-            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2.5 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            {/* Saldo de Puntos interactivo y botones dentro del área blanca */}
+            <div className="flex sm:flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-start gap-2.5 pt-3 lg:pt-4 border-t lg:border-t-0 border-slate-100 flex-shrink-0">
               {!isViewingOther && user ? (
                 <>
                   <button
                     onClick={onOpenPointsModal}
-                    className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-left sm:text-right shadow-xs cursor-pointer group transition-all"
+                    className="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 hover:border-amber-300 text-left lg:text-right shadow-xs cursor-pointer group transition-all"
                     title="Haz clic para ver recompensas y canjear vitrinas"
                   >
                     <span className="text-[10px] font-mono uppercase text-slate-500 block">
@@ -456,7 +461,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </div>
                   </button>
 
-                  <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+                  <div className="flex items-center gap-2 flex-wrap lg:justify-end">
                     {/* Switcher de Privacidad */}
                     <button
                       type="button"
@@ -490,7 +495,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     100% Positiva ✓
                   </span>
                   <span className="text-[10px] font-mono text-[#D97706] block mt-0.5">
-                    {activeUser.points.toLocaleString()} PTS
+                    {(activeUser.points ?? 0).toLocaleString()} PTS
                   </span>
                 </div>
               )}

@@ -22,12 +22,14 @@ interface PicturesViewProps {
   onOpenFigure: (figureId: string) => void;
   onOpenLightbox: (imageUrl: string, title?: string, subtitle?: string) => void;
   onOpenUserProfile?: (userId: string) => void;
+  onOpenAuthModal?: () => void;
 }
 
 export const PicturesView: React.FC<PicturesViewProps> = ({
   onOpenFigure,
   onOpenLightbox,
   onOpenUserProfile,
+  onOpenAuthModal,
 }) => {
   const { userPhotos, figures, addUserPhoto, deleteUserPhoto, toggleLikePhoto } =
     useCollection();
@@ -270,15 +272,24 @@ export const PicturesView: React.FC<PicturesViewProps> = ({
                     </div>
 
                     <button
-                      onClick={() => toggleLikePhoto(photo.id)}
-                      className={`flex items-center gap-1 font-mono transition-colors ${
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!user) {
+                          onOpenAuthModal?.();
+                          return;
+                        }
+                        toggleLikePhoto(photo.id);
+                      }}
+                      className={`flex items-center gap-1 font-mono transition-colors cursor-pointer ${
                         isLiked
-                          ? 'text-red-500 font-bold'
-                          : 'text-slate-400 hover:text-red-500'
+                          ? 'text-rose-600 font-bold'
+                          : 'text-slate-400 hover:text-rose-500'
                       }`}
+                      title={user ? (isLiked ? 'Quitar Me gusta' : 'Me gusta') : 'Inicia sesión para dar Me gusta'}
                     >
                       <Heart
-                        className={`w-3 h-3 ${isLiked ? 'fill-red-500' : ''}`}
+                        className={`w-3.5 h-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`}
                       />
                       <span>{photo.likes}</span>
                     </button>

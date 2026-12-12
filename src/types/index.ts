@@ -207,6 +207,7 @@ export interface WishlistAlert {
 
 export type ViewType =
   | 'home'
+  | 'databases-hub'
   | 'catalog'
   | 'calendar'
   | 'pictures'
@@ -222,5 +223,6 @@ export interface NavHistoryEntry {
   listingId?: string | null;
   databaseSection?: 'items' | 'figures' | 'goods' | 'media' | 'calendar' | 'activity';
   viewedUserId?: string | null;
+  searchQuery?: string;
   label: string;
 }

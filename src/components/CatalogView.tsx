@@ -139,35 +139,49 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       });
   }, [figures, searchQuery, selectedCategory, selectedMaker, selectedScale, sortBy, user]);
 
+  // Helper de búsqueda compartida para las vistas segmentadas
+  const matchesQuery = (fig: Figure) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      fig.name.toLowerCase().includes(q) ||
+      fig.character.toLowerCase().includes(q) ||
+      fig.franchise.toLowerCase().includes(q) ||
+      fig.manufacturer.toLowerCase().includes(q)
+    );
+  };
+
   // 2. Datos segmentados para "Figuras"
   const figuresData = useMemo(() => {
-    const list = figures.filter((f) => !f.hidden && isFiguresCategory(f.category));
+    const list = figures.filter(
+      (f) => !f.hidden && isFiguresCategory(f.category) && matchesQuery(f)
+    );
     const latest = [...list].sort((a, b) => b.id.localeCompare(a.id));
     const releases = [...list].sort(
       (a, b) => new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime()
     );
     return { latest, releases };
-  }, [figures]);
+  }, [figures, searchQuery]);
 
   // 3. Datos segmentados para "Goods"
   const goodsData = useMemo(() => {
-    const list = figures.filter((f) => !f.hidden && isGoodsItem(f));
+    const list = figures.filter((f) => !f.hidden && isGoodsItem(f) && matchesQuery(f));
     const latest = [...list].sort((a, b) => b.id.localeCompare(a.id));
     const releases = [...list].sort(
       (a, b) => new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime()
     );
     return { latest, releases };
-  }, [figures]);
+  }, [figures, searchQuery]);
 
   // 4. Datos segmentados para "Media"
   const mediaData = useMemo(() => {
-    const list = figures.filter((f) => !f.hidden && isMediaItem(f));
+    const list = figures.filter((f) => !f.hidden && isMediaItem(f) && matchesQuery(f));
     const latest = [...list].sort((a, b) => b.id.localeCompare(a.id));
     const releases = [...list].sort(
       (a, b) => new Date(a.releaseDate).getTime() - new Date(b.releaseDate).getTime()
     );
     return { latest, releases };
-  }, [figures]);
+  }, [figures, searchQuery]);
 
   // Renderizador reutilizable de miniatura cuadrada con tooltip flotante MFC
   const renderThumbnail = (figure: Figure) => {
